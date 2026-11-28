@@ -16,6 +16,9 @@ import { winnerRoleName, isTallyEvent, tallyRoleName, runnerUpRoleName, hasRunne
 // The role for players who won a pre-launch event (added 2026-11-21). No colour, so names keep
 // the club colour; it sits at the top of the AWARDS section (role-layout.js).
 export const CHAMPION_ROLE = '🏆 Pre-launch Champion';
+// Event winner role colours: gold for champions, silver for runners-up.
+export const WINNER_GOLD = 0xf1c40f;
+export const WINNER_SILVER = 0xc0c7d1;
 import { STAT_ROLE_STATS, STAT_ROLE_LOOK, PLACE_MEDAL, statRoleName, statRoleStyle, roleKey, statTotals, wantedHolders, planHolders } from './logic/stat-roles.js';
 
 // Old single-role keys ("pts") move to the 1st place key ("pts:1").
@@ -237,11 +240,15 @@ export class StatRoles {
     for (const [name, ids] of want) {
       let roleId = roles[name] ?? null;
       if (roleId && !existing.has(roleId)) roleId = null;
+      // Gold for winners, silver for runners-up (2026-11-29).
+      const color = name.startsWith('🥈') ? WINNER_SILVER : WINNER_GOLD;
       if (!roleId) {
-        roleId = await this.io.createRole({ name, color: 0, hoist: false });
+        roleId = await this.io.createRole({ name, color, hoist: false });
         roles[name] = roleId;
         holders[name] = [];
         changed = true;
+      } else if (existing.get(roleId).color !== color) {
+        await this.io.editRole(roleId, { name, color, hoist: false }).catch((err) => this.log.warn('[stat roles]', err.message));
       }
       const had = new Set(holders[name] ?? []);
       const now = new Set();
