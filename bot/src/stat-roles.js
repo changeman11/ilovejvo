@@ -10,8 +10,8 @@
 // the 1st place one, renamed. It never touches any other role.
 // roleIo: the same as club roles (discord-io.js).
 import { awardEvent, seasonOf } from './site-rules/award-event.js';
-import { allChampions } from './site-rules/champions.js';
-import { winnerRoleName, isTallyEvent, tallyRoleName } from './site-rules/winner-role.js';
+import { allChampions, allRunnersUp } from './site-rules/champions.js';
+import { winnerRoleName, isTallyEvent, tallyRoleName, runnerUpRoleName, hasRunnerUpRole } from './site-rules/winner-role.js';
 
 // The role for players who won a pre-launch event (added 2026-11-21). No colour, so names keep
 // the club colour; it sits at the top of the AWARDS section (role-layout.js).
@@ -201,6 +201,21 @@ export class StatRoles {
         const id = String(players.get(pid)?.discordId ?? '');
         if (/^\d{15,22}$/.test(id)) want.get(name).add(id);
       }
+    }
+    // Runner-up count-up roles: 🥈 1x / 2x … Tournament Runner-up, for events with runnerUpRole.
+    const second = new Map();
+    for (const c of allRunnersUp(bundles)) {
+      const event = bundles.find((b) => b.event.id === c.eventId)?.event;
+      if (!hasRunnerUpRole(event)) continue;
+      for (const pid of c.playerIds) {
+        const id = String(players.get(pid)?.discordId ?? '');
+        if (/^\d{15,22}$/.test(id)) second.set(id, (second.get(id) ?? 0) + 1);
+      }
+    }
+    for (const [id, n] of second) {
+      const name = runnerUpRoleName(n);
+      if (!want.has(name)) want.set(name, new Set());
+      want.get(name).add(id);
     }
     for (const [id, n] of tally) {
       const name = tallyRoleName(n);

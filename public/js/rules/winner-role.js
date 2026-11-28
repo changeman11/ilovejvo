@@ -18,6 +18,9 @@ export const WINNER_ROLE_PRESETS = {
 // Count-up role name for n wins: "🏆 2x Tournament Champion".
 export const tallyRoleName = (n) => `🏆 ${n}x Tournament Champion`;
 export const isTallyEvent = (event) => event?.winnerRole?.preset === 'tally';
+// Runner-up roles (2026-11-29): events with runnerUpRole give the losing finalists a count-up role.
+export const runnerUpRoleName = (n) => `🥈 ${n}x Tournament Runner-up`;
+export const hasRunnerUpRole = (event) => event?.runnerUpRole === true;
 
 // The role name for an event, or null (no role, or a count-up one: tallyRoleName). Discord allows 100 characters.
 export function winnerRoleName(event) {

@@ -126,6 +126,7 @@ function detailsHtml(e) {
       ${sec('prize', '🏆', 'Winner role', `
         <label class="field"><span>Discord role for the winning team</span><select name="winnerPreset">${Object.entries(WINNER_ROLE_PRESETS).map(([k, v]) => opt(k, v.label.replace('{event}', e.title || 'Event'), e.winnerRole?.preset ?? 'off')).join('')}</select></label>
         <label class="field winner-custom"${(e.winnerRole?.preset ?? 'off') === 'custom' ? '' : ' hidden'}><span>Custom role name</span><input type="text" name="winnerName" maxlength="100" value="${esc(e.winnerRole?.name ?? '')}" placeholder="e.g. 🌟 {event} Legends ({event} = the event's name)"></label>
+        ${tick('runnerUpRole', e.runnerUpRole, 'Runner-up role too', 'The losing finalists get 🥈 1x Tournament Runner-up (2x, 3x… as they collect more).')}
         <p class="muted small adm-note">${isTallyEvent(e) ? 'Each winner gets <b>🏆 1x Tournament Champion</b>, or goes up to 2x, 3x… if they’ve won count-up events before.' : winnerRoleName(e) ? `Winners get <b>${esc(winnerRoleName(e))}</b> on Discord when the final is played (or the table is finished). They keep it.` : 'Every player on the winning team gets the role on Discord when the event is decided, and keeps it.'}</p>`)}
       ${sec('page', '📣', 'Event page', `
         ${tick('showTable', e.showTable, 'Show a table', 'Wins, sets and points on the event page.')}
@@ -181,6 +182,7 @@ function readDetails(form) {
     formatNote: type === 'tournament' ? val('formatNote').trim() || null : null,
     prize: type === 'tournament' ? val('prize').trim() || null : null,
     showTable: form.querySelector('[name=showTable]').checked,
+    runnerUpRole: form.querySelector('[name=runnerUpRole]').checked,
     winnerRole: (() => { const preset = val('winnerPreset') || 'off'; return preset === 'off' ? null : { preset, ...(preset === 'custom' ? { name: val('winnerName').trim().slice(0, 100) } : {}) }; })(),
     autoFixtures: val('autoFixtures') || 'off',
     finals: { type: val('finalsType') || 'none', semiBestOf: Number(val('semiBestOf')) || 3, finalBestOf: Number(val('finalBestOf')) || 5, thirdPlace: form.querySelector('[name=thirdPlace]')?.checked ?? false },

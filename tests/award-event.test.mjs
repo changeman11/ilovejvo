@@ -87,3 +87,10 @@ test('count-up winner roles', () => {
   assert.equal(winnerRoleName({ title: 'T2', winnerRole: { preset: 'tally' } }), null);
   assert.equal(tallyRoleName(2), '🏆 2x Tournament Champion');
 });
+
+import { runnerUpRoleName, hasRunnerUpRole } from '../public/js/rules/winner-role.js';
+test('runner-up roles count up too', () => {
+  assert.equal(runnerUpRoleName(1), '🥈 1x Tournament Runner-up');
+  assert.equal(hasRunnerUpRole({ runnerUpRole: true }), true);
+  assert.equal(hasRunnerUpRole({}), false);
+});

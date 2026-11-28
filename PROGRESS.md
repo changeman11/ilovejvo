@@ -20,6 +20,8 @@ Newest first. Each work session adds an entry: what changed, deployed or not, wh
 
 ## Log
 
+- **2026-11-29 (Claude):** Runner-up roles: `event.runnerUpRole` (event form "Runner-up role too") gives the losing finalists "🥈 {n}x Tournament Runner-up" (`runnerUpRoleName`, `eventRunnersUp()` in rules/champions.js, bot syncWinnerRoles). On for TOURNAMENT 2 (Igg Pig) and the Launch Cup (Chikchester City): given to 10. All 48 TOURNAMENT 2 matches have stats (Impact v Frost published anyway).
+
 - **2026-11-29 (Claude):** TOURNAMENT 2 done (HMS champions, roles given). Stats: 47/48 published (bot readings + hand entry for 4; Frost v HMS from a pop-up screenshot). Held: Impact v Frost (r6): Frost lines total 22 PTS but the saved score gives Frost 13 points (screenshot maybe from another game, or the score is wrong). UE v Igg Pig (r8): a CPU "Logan" line was named as DasDemon in Who's who, left as is. Fix: `teamOf()` (rules/stats-draft.js) also uses the event check-ins, so players whose club disbanded after a match (Oven Makers did, mid-event) keep their stats. Game UI changed (new end screen + match details look): bot reads it mostly fine, pop-up ones not.
 
 - **2026-11-28 (Claude):** Bot **event keeper** (`bot/src/event-keeper.js`, EVENT_KEEPER=0 off): every minute, for events from 20 min before the start to 12 h after, saves the worked-out fixtures at the lock (and finals once known) and the finals opening time, so no admin needs to be online. Rules: bot may create `auto-*`/`finals-*` fixtures and change only fixturesLockedAt/groups/flow on a published upcoming event. autofix.js + schedule.js now shared with the bot. TOURNAMENT 2 break set to 5 min (via the bot account, audited); 9 clubs signed up = 36 group matches.
