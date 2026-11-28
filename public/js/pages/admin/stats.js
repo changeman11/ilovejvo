@@ -44,7 +44,7 @@ function item(b, f, perSet) {
   const result = b.results[f.id];
   const defs = b.season.stats ?? [];
   const statKeys = defs.map((s) => s.key);
-  const ctx = { homeTeamId: f.homeTeamId, awayTeamId: f.awayTeamId, playersById: b.playersById, rosters: b.rosters };
+  const ctx = { homeTeamId: f.homeTeamId, awayTeamId: f.awayTeamId, playersById: b.playersById, rosters: b.rosters, checkins: b.checkins ?? [] };
   const summary = draftSummary(result, ctx, statKeys);
   const shot = shotFor(b, f, result);
   const reading = result.statsDraft?.reading && Date.now() - (result.statsDraft.at ?? 0) < 3 * 60 * 1000;

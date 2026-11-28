@@ -33,3 +33,9 @@ test('summary: confirmed, fixed and unsure lines; unknown names; players from el
   assert.equal(s.lines[1].edited, true);
   assert.deepEqual(playerStatsFromDraft(s, keys), { a: { teamId: 'reef', pts: 12, spk: 3 }, b: { teamId: 'tide', pts: 9, spk: 0 } });
 });
+
+test('a player whose club disbanded after the match keeps the team they checked in with', () => {
+  const ctx = { homeTeamId: 'h', awayTeamId: 'a', playersById: { p: { id: 'p', teamId: null } }, rosters: {}, checkins: [{ playerId: 'p', teamId: 'a' }] };
+  assert.equal(teamOf('p', ctx), 'a');
+  assert.equal(teamOf('p', { ...ctx, checkins: [] }), null);
+});

@@ -5,11 +5,14 @@
 import { cleanStatLine } from './results.js';
 
 // Which of the two teams a player played for: their club, or the event roster (mix teams).
-export function teamOf(playerId, { homeTeamId, awayTeamId, playersById, rosters }) {
+// Also the team they checked in with for the event (2026-11-28): a player who left their club, or
+// whose club disbanded, after the match still gets their stats for it.
+export function teamOf(playerId, { homeTeamId, awayTeamId, playersById, rosters, checkins = [] }) {
   const club = playersById[playerId]?.teamId;
   if (club === homeTeamId || club === awayTeamId) return club;
   for (const t of [homeTeamId, awayTeamId]) if (rosters?.[t]?.playerIds?.includes(playerId)) return t;
-  return null;
+  const checkedIn = checkins.find((c) => c.playerId === playerId && (c.teamId === homeTeamId || c.teamId === awayTeamId));
+  return checkedIn?.teamId ?? null;
 }
 
 // The reading as it stands, for staff:
