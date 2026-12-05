@@ -826,3 +826,32 @@ test('the hold gives up after VOTE_HOLD_SECONDS and plays what fits', async () =
   for (let i = 0; i < 4; i++) await env.clock.advance(30_000, env.pickup);
   assert.equal(matchIn(env, 'check')?.size, 2, 'gave up waiting: 2v2');
 });
+
+test('🔔 Pickup ping role: the button gives it, presses again take it away', async () => {
+  const { PickupPing } = await import('../src/pickup-ping.js');
+  const roles = new Map(); const members = new Map([['u1', new Set()]]);
+  const io = {
+    roles: async () => roles,
+    createRole: async ({ name, mentionable }) => { roles.set('r1', { name, mentionable }); return 'r1'; },
+    memberRoles: async (id) => members.get(id) ?? null,
+    addRole: async (id, r) => members.get(id).add(r),
+    removeRole: async (id, r) => members.get(id).delete(r),
+  };
+  const meta = new Map();
+  const ping = new PickupPing({ io, store: { getMeta: (k) => meta.get(k), setMeta: async (k, v) => meta.set(k, v) }, log: quiet });
+  assert.match((await ping.toggle('u1')).ephemeral, /got/);
+  assert.equal(roles.get('r1').mentionable, true);
+  assert.ok(members.get('u1').has('r1'));
+  assert.match((await ping.toggle('u1')).ephemeral, /Removed/);
+  assert.ok(!members.get('u1').has('r1'));
+  assert.match((await ping.toggle('stranger')).ephemeral, /server/);
+});
+
+test('the queue card has the 🔔 ping button when pickup pings are on', () => {
+  const env = setup();
+  const card = queueView(env.pickup.snapshot(), { ...config, pickupPing: true, siteUrl: 'https://x.test' });
+  const buttons = card.components.flatMap((r) => r.components);
+  assert.ok(buttons.some((b) => b.custom_id === 'pingrole'));
+  assert.ok(buttons.some((b) => b.url === 'https://x.test/pickup'), 'the site link stays');
+  assert.ok(card.components.length <= 5);
+});

@@ -28,6 +28,7 @@ import { EventPings } from './event-pings.js';
 import { EventRole } from './event-role.js';
 import { Withdrawals } from './withdrawals.js';
 import { EventKeeper } from './event-keeper.js';
+import { PickupPing } from './pickup-ping.js';
 
 const log = {
   info: (...a) => console.log(new Date().toISOString(), ...a),
@@ -132,6 +133,7 @@ let eventPings = null;
 let eventRole = null;
 let withdrawals = null;
 let eventKeeper = null;
+let pickupPing = null;
 
 client.once(Events.ClientReady, async () => {
   try {
@@ -163,6 +165,11 @@ client.once(Events.ClientReady, async () => {
       if (!(await checkMessageContent(config.token))) {
         log.warn('⚠️  "Message Content Intent" is off in the Developer Portal (Bot page), so the bot can’t see screenshots posted in match threads.');
       }
+    }
+    // 🔔 Pickup ping role, given and taken with the button on the queue card.
+    if (config.pickupPing) {
+      pickupPing = new PickupPing({ io: discord.roleIo, store, log });
+      pickupPing.roleId().catch((err) => log.warn(`[pickup ping] ${err.message}`));
     }
     if (config.clubRoles) {
       const site = new SiteReader({ projectId: config.firebase.projectId, emulator: config.firebase.emulator });
@@ -342,6 +349,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
       const picked = interaction.options.getUser('player', false);
       const player = picked ? { id: picked.id, name: interaction.options.getMember('player')?.displayName ?? picked.globalName ?? picked.username } : { id: user.id, name: user.name };
       return interaction.editReply(interaction.commandName === 'rp' ? ranked.rating(player) : ranked.leaderboard());
+    }
+    if (pickupPing && interaction.isButton() && interaction.customId === 'pingrole') {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const reply = await pickupPing.toggle(user.id).catch((err) => ({ ephemeral: `Couldn’t change the role: ${err.message}` }));
+      return interaction.editReply({ content: reply.ephemeral, allowedMentions: { parse: [] } });
     }
     if (interaction.isButton()) {
       await interaction.deferUpdate();

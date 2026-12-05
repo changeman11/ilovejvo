@@ -94,6 +94,7 @@ export function loadConfig(env = process.env) {
     // ⏳ Need more time button (+MORE_TIME_SECONDS, at most MORE_TIME_MAX presses per countdown) and
     // how long a voted mode that doesn't fit yet can hold the pop (2026-12-05).
     moreTimeSeconds: number('MORE_TIME_SECONDS', 60, 10, 600),
+    pickupPing: text('PICKUP_PING') !== '0',
     moreTimeMax: number('MORE_TIME_MAX', 3, 0, 20),
     voteHoldSeconds: number('VOTE_HOLD_SECONDS', 180, 0, 1800),
     // Votes on the queue card needed to pick the next mode (otherwise it's random).

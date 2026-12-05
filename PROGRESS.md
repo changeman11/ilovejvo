@@ -20,6 +20,8 @@ Newest first. Each work session adds an entry: what changed, deployed or not, wh
 
 ## Log
 
+- **2026-12-05 (Claude):** 🔔 Pickup ping role: `bot/src/pickup-ping.js` makes a mentionable, colourless "🔔 Pickup" role (meta `pickupPingRole`); the green 🔔 button (`custom_id: pingrole`, handled in index.js) on the queue card toggles it. PICKUP_PING=0 = off. FAQ entry added.
+
 - **2026-12-05 (Claude):** Pickup: countdown 60 s (server .env COUNTDOWN_SECONDS=60), ⏳ Need more time button on the queue card (+MORE_TIME_SECONDS 60, MORE_TIME_MAX 3, once per player), and a voted mode that needs more players holds the pop up to VOTE_HOLD_SECONDS (180) instead of popping 2v2 (`countdownDone` uses projectedMode.waitingFor). Ready check 120 s (READY_SECONDS default). FAQ entry added. Tests added.
 
 - **2026-11-29 (Claude):** Runner-up roles: `event.runnerUpRole` (event form "Runner-up role too") gives the losing finalists "🥈 {n}x Tournament Runner-up" (`runnerUpRoleName`, `eventRunnersUp()` in rules/champions.js, bot syncWinnerRoles). On for TOURNAMENT 2 (Igg Pig) and the Launch Cup (Chikchester City): given to 10. All 48 TOURNAMENT 2 matches have stats (Impact v Frost published anyway).

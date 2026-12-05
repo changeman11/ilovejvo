@@ -110,6 +110,9 @@ When 4 or more are signed up, a **60-second countdown** starts. Vote for the mod
 - **Need longer to vote or get people in?** Press **⏳ Need more time** on the card: +60 seconds, up to 3 times per countdown (once each).
 - When it pops you have **2 minutes** to join your ready-up voice channel.
 
+## How do I find people to play pickup with?
+Press **🔔 Pickup pings on/off** under the queue card in #pickup to get the **🔔 Pickup** role. Anyone can ping it when they want a game, and you'll get a notification. Press it again to stop.
+
 ## How does 1v1 ranked work?
 Queue in #1v1-queue, ready up in the voice channel, play, then both players report the winner with a screenshot. You earn **RP** (5 placement games, then ±20).
 `;

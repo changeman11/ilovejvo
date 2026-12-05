@@ -138,7 +138,7 @@ export function queueView(snapshot, config) {
       {
         author: { name: 'I<3JVO PICKUP', url: pickupUrl(config) ?? undefined, icon_url: logo ?? undefined },
         color,
-        description: `${headline}\n${how}\n\n${playerBar}\n${status}${config.pickupChatChannelId ? `\n💬 Chat with other players in <#${config.pickupChatChannelId}>` : ''}`,
+        description: `${headline}\n${how}\n\n${playerBar}\n${status}${config.pickupChatChannelId ? `\n💬 Chat with other players in <#${config.pickupChatChannelId}>` : ''}${config.pickupPing ? '\n🔔 Want a game? Get the **Pickup** role with the button below, then ping it to call people in' : ''}`,
         fields: [
           { name: '🎮 Modes', value: modesBoard, inline: true },
           { name: `👥 Signed up · ${n}`, value: players, inline: true },
@@ -195,7 +195,9 @@ export function queueView(snapshot, config) {
       ...(countdownEndsAt && (config.moreTimeMax ?? 3) > countdownExtended
         ? [{ type: ROW, components: [{ type: BUTTON, style: STYLE.secondary, label: `Need more time (+${config.moreTimeSeconds ?? 60}s) · ${countdownExtended}/${config.moreTimeMax ?? 3}`, emoji: { name: '⏳' }, custom_id: 'more' }] }]
         : []),
-      ...siteRow(config, 'Queue, leaderboard & games on I<3JVO'),
+      ...(config.pickupPing
+        ? [{ type: ROW, components: [{ type: BUTTON, style: STYLE.success, label: 'Pickup pings on/off', emoji: { name: '🔔' }, custom_id: 'pingrole' }, ...(siteRow(config, 'Queue, leaderboard & games on I<3JVO')[0]?.components ?? [])] }]
+        : siteRow(config, 'Queue, leaderboard & games on I<3JVO')),
     ],
     allowedMentions: noMentions,
   };
