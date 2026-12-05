@@ -20,6 +20,8 @@ Newest first. Each work session adds an entry: what changed, deployed or not, wh
 
 ## Log
 
+- **2026-12-05 (Claude):** Pickup: countdown 60 s (server .env COUNTDOWN_SECONDS=60), ⏳ Need more time button on the queue card (+MORE_TIME_SECONDS 60, MORE_TIME_MAX 3, once per player), and a voted mode that needs more players holds the pop up to VOTE_HOLD_SECONDS (180) instead of popping 2v2 (`countdownDone` uses projectedMode.waitingFor). Ready check 120 s (READY_SECONDS default). FAQ entry added. Tests added.
+
 - **2026-11-29 (Claude):** Runner-up roles: `event.runnerUpRole` (event form "Runner-up role too") gives the losing finalists "🥈 {n}x Tournament Runner-up" (`runnerUpRoleName`, `eventRunnersUp()` in rules/champions.js, bot syncWinnerRoles). On for TOURNAMENT 2 (Igg Pig) and the Launch Cup (Chikchester City): given to 10. All 48 TOURNAMENT 2 matches have stats (Impact v Frost published anyway).
 
 - **2026-11-29 (Claude):** TOURNAMENT 2 done (HMS champions, roles given). Stats: 47/48 published (bot readings + hand entry for 4; Frost v HMS from a pop-up screenshot). Held: Impact v Frost (r6): Frost lines total 22 PTS but the saved score gives Frost 13 points (screenshot maybe from another game, or the score is wrong). UE v Igg Pig (r8): a CPU "Logan" line was named as DasDemon in Who's who, left as is. Fix: `teamOf()` (rules/stats-draft.js) also uses the event check-ins, so players whose club disbanded after a match (Oven Makers did, mid-event) keep their stats. Game UI changed (new end screen + match details look): bot reads it mostly fine, pop-up ones not.

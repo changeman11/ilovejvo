@@ -794,3 +794,35 @@ test('AFK check: a long wait gets a ping; no answer = out of the queue; answerin
   await env.clock.advance(31 * 60_000, env.pickup);
   assert.equal(env.io.posted.filter((id) => env.io.where.get(id) === 'chat').length, 3);
 });
+
+test('a voted mode that needs more players holds the pop; ⏳ Need more time adds 60 s', async () => {
+  const env = setup({ cfg: { ...config, moreTimeSeconds: 60, moreTimeMax: 3, voteHoldSeconds: 180 } });
+  await joinAll(env, 4);
+  for (const id of ['u1', 'u2']) await env.pickup.select('mode', '4', { id, name: id });
+  // More time: +60 s, once per player.
+  const ends = env.pickup.countdown.endsAt;
+  await env.pickup.button('more', { id: 'u3', name: 'u3' });
+  assert.equal(env.pickup.countdown.endsAt, ends + 60_000);
+  const again = await env.pickup.button('more', { id: 'u3', name: 'u3' });
+  assert.match(again.ephemeral, /already/);
+  const outsider = await env.pickup.button('more', { id: 'x9', name: 'x9' });
+  assert.match(outsider.ephemeral, /Sign up/);
+  // The countdown ends: 4v4 has the votes, so no 2v2 pops; the bot waits for players.
+  await env.clock.advance(90_000, env.pickup);
+  assert.equal(matchIn(env, 'check'), undefined, 'no 2v2 while 4v4 has the votes');
+  assert.equal(env.pickup.snapshot().holdingFor, 4);
+  // 4 more sign up: the 4v4 pops at the next tick.
+  await joinAll(env, 4, 5);
+  await env.clock.advance(30_000, env.pickup);
+  assert.equal(matchIn(env, 'check')?.size, 4);
+});
+
+test('the hold gives up after VOTE_HOLD_SECONDS and plays what fits', async () => {
+  const env = setup({ cfg: { ...config, moreTimeSeconds: 60, moreTimeMax: 3, voteHoldSeconds: 120 } });
+  await joinAll(env, 4);
+  for (const id of ['u1', 'u2']) await env.pickup.select('mode', '4', { id, name: id });
+  await env.clock.advance(30_000, env.pickup);
+  assert.equal(matchIn(env, 'check'), undefined);
+  for (let i = 0; i < 4; i++) await env.clock.advance(30_000, env.pickup);
+  assert.equal(matchIn(env, 'check')?.size, 2, 'gave up waiting: 2v2');
+});

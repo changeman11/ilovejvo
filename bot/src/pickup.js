@@ -370,6 +370,7 @@ export class Pickup {
       if (kind === 'res') return this.onResult(id, arg, user);
       if (kind === 'rnd') return this.onRandomVote(id, user);
       if (kind === 'afk') return this.afkHere(id, user);
+      if (kind === 'more') return this.moreTime(user);
       return { ephemeral: "That button isn't used any more." };
     }).catch((err) => {
       this.log.error('[pickup] button', err);
@@ -446,11 +447,28 @@ export class Pickup {
     else this.renderQueueSoon();
   }
 
-  startCountdown() {
-    const ms = this.config.countdownSeconds * 1000;
+  // The countdown before a game pops (2026-12-05): players can press ⏳ Need more time (+60 s each,
+  // MORE_TIME_MAX presses per countdown, one per player), and when a mode that doesn't fit yet has
+  // the votes it waits for players (up to VOTE_HOLD_SECONDS) instead of popping a smaller mode.
+  startCountdown(ms = this.config.countdownSeconds * 1000, keep = null) {
     const endsAt = this.clock.now() + ms;
     const timer = this.clock.setTimeout(() => this.event(() => this.countdownDone(endsAt)), ms);
-    this.countdown = { endsAt, timer };
+    this.countdown = { endsAt, timer, startedAt: keep?.startedAt ?? this.clock.now(), extended: keep?.extended ?? 0, askers: keep?.askers ?? new Set(), holding: keep?.holding ?? null };
+  }
+
+  // ⏳ Need more time: +60 s on the countdown.
+  async moreTime(user) {
+    const c = this.countdown;
+    if (!c) return { ephemeral: 'Nothing is about to start, so there’s no countdown to extend.' };
+    if (!this.queue.has(user.id) || this.busy.has(user.id)) return { ephemeral: 'Sign up first, then you can ask for more time.' };
+    if (c.askers.has(user.id)) return { ephemeral: 'You’ve already added time to this countdown.' };
+    if (c.extended >= this.config.moreTimeMax) return { ephemeral: `The countdown has already been extended ${this.config.moreTimeMax} times.` };
+    this.clock.clearTimeout(c.timer);
+    const left = Math.max(0, c.endsAt - this.clock.now());
+    c.askers.add(user.id);
+    this.startCountdown(left + this.config.moreTimeSeconds * 1000, { ...c, extended: c.extended + 1 });
+    this.renderQueueSoon();
+    return { ephemeral: `⏳ Added ${this.config.moreTimeSeconds} seconds. Vote for the mode you want!` };
   }
 
   stopCountdown() {
@@ -460,7 +478,17 @@ export class Pickup {
   }
 
   async countdownDone(endsAt) {
-    if (this.countdown?.endsAt !== endsAt) return;
+    const c = this.countdown;
+    if (c?.endsAt !== endsAt) return;
+    // A bigger mode has the votes but not the players yet: wait for it (up to VOTE_HOLD_SECONDS).
+    const ready = this.readyList();
+    const next = projectedMode({ readyCount: ready.length, modes: this.config.modes, tally: this.voteTally(), needed: this.config.modeVotesNeeded, fixed: this.fixedMode?.size ?? null });
+    if (next.waitingFor && this.clock.now() - c.startedAt < this.config.voteHoldSeconds * 1000) {
+      const left = c.startedAt + this.config.voteHoldSeconds * 1000 - this.clock.now();
+      this.startCountdown(Math.min(30 * 1000, left), { ...c, holding: next.waitingFor });
+      this.renderQueueSoon();
+      return;
+    }
     this.countdown = null;
     await this.startGame();
   }
@@ -504,6 +532,9 @@ export class Pickup {
       ready: this.readyList(),
       drafting: this.matches.size,
       countdownEndsAt: this.countdown?.endsAt ?? null,
+      countdownExtended: this.countdown?.extended ?? 0,
+      holdingFor: this.countdown?.holding ?? null,
+      holdUntil: this.countdown ? this.countdown.startedAt + this.config.voteHoldSeconds * 1000 : null,
       games: [...this.games.values()].sort((a, b) => a.number - b.number),
       votes: this.voteTally(),
       randomVotes: this.readyList().filter((p) => this.randomVotes.has(p.id)).length,

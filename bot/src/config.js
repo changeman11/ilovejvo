@@ -90,11 +90,16 @@ export function loadConfig(env = process.env) {
       .filter(Boolean),
     modes: modes ?? [2, 3, 4, 5, 6],
     draftOrder,
-    countdownSeconds: number('COUNTDOWN_SECONDS', 30, 0, 600),
+    countdownSeconds: number('COUNTDOWN_SECONDS', 60, 0, 600),
+    // ⏳ Need more time button (+MORE_TIME_SECONDS, at most MORE_TIME_MAX presses per countdown) and
+    // how long a voted mode that doesn't fit yet can hold the pop (2026-12-05).
+    moreTimeSeconds: number('MORE_TIME_SECONDS', 60, 10, 600),
+    moreTimeMax: number('MORE_TIME_MAX', 3, 0, 20),
+    voteHoldSeconds: number('VOTE_HOLD_SECONDS', 180, 0, 1800),
     // Votes on the queue card needed to pick the next mode (otherwise it's random).
     modeVotesNeeded: number('MODE_VOTES_NEEDED', 2, 1, 12),
     pickSeconds: number('PICK_SECONDS', 60, 10, 600),
-    readySeconds: number('READY_SECONDS', 60, 10, 600),
+    readySeconds: number('READY_SECONDS', 120, 10, 600),
     startRating: number('ELO_START', DEFAULT_START, 0, 10000),
     k: number('ELO_K', DEFAULT_K, 1, 200),
     allowTestPlayers: text('ALLOW_TEST_PLAYERS') === '1',

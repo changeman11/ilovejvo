@@ -70,7 +70,7 @@ export function bar(have, want, full = false) {
 // The queue card in #pickup: the next mode in big letters, a player bar, every mode with whether
 // it fits and its votes, who's signed up, and what's on right now.
 export function queueView(snapshot, config) {
-  const { ready, drafting = 0, countdownEndsAt = null, games = [], votes = {}, fixedMode = null, randomVotes = 0 } = snapshot;
+  const { ready, drafting = 0, countdownEndsAt = null, countdownExtended = 0, holdingFor = null, holdUntil = null, games = [], votes = {}, fixedMode = null, randomVotes = 0 } = snapshot;
   const n = ready.length;
   const next = projectedMode({ readyCount: n, modes: config.modes, tally: votes, needed: config.modeVotesNeeded, fixed: fixedMode?.size ?? null });
   const needVotes = config.modeVotesNeeded;
@@ -101,7 +101,8 @@ export function queueView(snapshot, config) {
   const target = next.target ?? Math.max(...config.modes) * 2;
   const full = next.target === null || n >= target;
   let status;
-  if (countdownEndsAt) status = `⏱️ **Starting <t:${unix(countdownEndsAt)}:R>**: others can still jump in`;
+  if (countdownEndsAt && holdingFor) status = `🗳️ **Waiting for ${modeLabel(holdingFor)} players** (it has the votes) · otherwise starts <t:${unix(holdUntil)}:R>`;
+  else if (countdownEndsAt) status = `⏱️ **Starting <t:${unix(countdownEndsAt)}:R>**: vote for your mode now, or press ⏳ Need more time`;
   else if (next.by === 'admin' && n < target) status = `⏳ Need **${target - n}** more for ${modeLabel(next.size)}`;
   else if (!next.fits.length) status = `⏳ Need **${target - n}** more to start`;
   else status = '✅ Enough to play';
@@ -191,6 +192,9 @@ export function queueView(snapshot, config) {
           },
         ],
       },
+      ...(countdownEndsAt && (config.moreTimeMax ?? 3) > countdownExtended
+        ? [{ type: ROW, components: [{ type: BUTTON, style: STYLE.secondary, label: `Need more time (+${config.moreTimeSeconds ?? 60}s) · ${countdownExtended}/${config.moreTimeMax ?? 3}`, emoji: { name: '⏳' }, custom_id: 'more' }] }]
+        : []),
       ...siteRow(config, 'Queue, leaderboard & games on I<3JVO'),
     ],
     allowedMentions: noMentions,

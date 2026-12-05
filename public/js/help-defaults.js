@@ -104,6 +104,12 @@ Event winners go in the club's **🏆 Trophy cabinet** on its page, and the late
 ## What is pickup?
 Quick games on the Discord. Sign up in #pickup (or on the site's Pickup page), and once enough players are in, the bot runs a ready check, picks a mode (2v2 to 6v6), and captains draft teams (or teams are random if most players vote for that). Results build your **Elo** rating. Elo and 1v1 RP started again at launch (21 November 2026); the old ones are under **🧪 Pre-launch ratings** on the Pickup page.
 
+## How is the mode picked? I keep getting 2v2!
+When 4 or more are signed up, a **60-second countdown** starts. Vote for the mode you want on the queue card (2 votes pick it).
+- **Want a bigger mode?** If it has the most votes but not enough players yet, the bot **waits for players** (up to 3 minutes) instead of popping a smaller game.
+- **Need longer to vote or get people in?** Press **⏳ Need more time** on the card: +60 seconds, up to 3 times per countdown (once each).
+- When it pops you have **2 minutes** to join your ready-up voice channel.
+
 ## How does 1v1 ranked work?
 Queue in #1v1-queue, ready up in the voice channel, play, then both players report the winner with a screenshot. You earn **RP** (5 placement games, then ±20).
 `;
