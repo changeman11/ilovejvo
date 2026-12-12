@@ -17,6 +17,45 @@ export const isNameInk = (r, g, b) => {
   return (max > 170 && max - min > 70) || min > 215;
 };
 
+// Names are drawn in the team's colour: light green for home, pink for away (2026-12-12). Reading
+// only that colour leaves out the rank shield, icons, badges and (most) title pills.
+export const isTeamInk = {
+  home: (r, g, b) => g > 150 && g - r > 60 && g - b > 40 && b > r - 15,
+  away: (r, g, b) => r > 175 && r - g > 85 && b > 115 && b <= r + 15,
+  // The game's light theme draws them darker.
+  homeLight: (r, g, b) => g > 100 && g < 215 && g - r > 45 && g - b > 20,
+  awayLight: (r, g, b) => r > 120 && r - g > 70 && b > 70 && b <= r + 10,
+};
+
+// The game's December 2026 update puts the player's rank before the name: a shield and, once
+// placed, a small division number in the team's colour ("[shield] 3 BT"). Given the name's area
+// (nameArea) this returns the area without that number. A leading character is only dropped when
+// it's narrow, clearly shorter than what follows, set apart, and has a shield right before it
+// (shieldAt(x0, x1) says how much of those columns is bright, 0..1), so names that start with a
+// single letter stay whole.
+export function withoutRank(ink, w, area, shieldAt) {
+  const box = (from) => {
+    let top = Infinity; let bottom = -1; let end = from; let gap = 0;
+    for (let x = from; x <= area.x1; x++) {
+      let any = false;
+      for (let y = area.y0; y <= area.y1; y++) if (ink[y * w + x]) { any = true; top = Math.min(top, y); bottom = Math.max(bottom, y); }
+      if (any) { end = x; gap = 0; } else if (++gap >= 2) break;
+    }
+    return { from, end, h: bottom - top + 1 };
+  };
+  const first = box(area.x0);
+  let next = first.end + 1;
+  while (next <= area.x1) { let any = false; for (let y = area.y0; y <= area.y1; y++) if (ink[y * w + next]) any = true; if (any) break; next++; }
+  if (next > area.x1) return area;
+  const d = first.h;
+  if (first.end - first.from + 1 > 1.1 * d || next - first.end - 1 < 0.6 * d || d > 0.85 * (area.y1 - area.y0 + 1)) return area;
+  if (shieldAt(area.x0 - 1.3 * d, area.x0 - 0.75 * d) < 0.5) return area;
+  // The name on its own again (its own top and bottom).
+  let y0 = area.y1; let y1 = area.y0;
+  for (let y = area.y0; y <= area.y1; y++) for (let x = next; x <= area.x1; x++) if (ink[y * w + x]) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return { x0: next, x1: area.x1, y0, y1 };
+}
+
 // Where the NAME is in a player's name area, and nothing else. The area (w × h ink, 0/1) holds the
 // name with things around it: the title pill BELOW it ("crow", "SHRIMP", "LOSER", "BOT"...), and
 // badges AFTER it on the same line ("mvp", "you", "host", the crown). So:
@@ -63,8 +102,7 @@ export function nameArea(ink, w, h, { minH = Math.max(3, Math.round(h * 0.12)), 
 
 // ink: Uint8Array 0/1 for the name area (w × h). Returns a print of just the name (nameArea),
 // or null when there's no name.
-export function namePrint(ink, w, h) {
-  const area = nameArea(ink, w, h);
+export function namePrint(ink, w, h, area = nameArea(ink, w, h)) {
   if (!area) return null;
   const top = area.y0;
   const bottom = area.y1;

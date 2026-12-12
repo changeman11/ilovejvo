@@ -18,11 +18,20 @@
 import { similarity } from './endscreen.js';
 import { printSimilarity } from './namepics.js';
 
+// How well read text fits a known name. A word of the read name on its own counts too, so club
+// tags don't hide the player: "OM BT" is BT, "OM - Evori" is Evori (2026-12-12). Not for a
+// single letter, and a little less than the whole name.
+export function nameFit(text, name) {
+  const words = String(text ?? '').split(/[^\p{L}\p{N}_]+/u).filter((w) => w.length >= 2);
+  const parts = words.length > 1 ? Math.max(...words.map((w) => similarity(w, name))) : 0;
+  return Math.max(similarity(text, name), parts >= 0.8 ? parts * 0.9 : 0);
+}
+
 export const WHOIS = { text: 0.75, picture: 0.62, margin: 0.12 };
 
 function evidence(line, pid, known) {
   const k = known[pid] ?? { names: [], prints: [] };
-  const text = Math.max(0, ...k.names.map((n) => similarity(line.text, n)));
+  const text = Math.max(0, ...k.names.map((n) => nameFit(line.text, n)));
   const picture = Math.max(0, ...k.prints.map((p) => printSimilarity(line.print, p)));
   // Scaled so either kind passing its bar scores at least 1.
   const score = Math.max(text / WHOIS.text, picture / WHOIS.picture);

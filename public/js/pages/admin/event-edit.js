@@ -155,6 +155,7 @@ function flowConfigHtml(e) {
         <div class="flow-config">
           ${tick('flowOn', flow.on !== false, 'Run matches automatically', 'Reporting opens at the start; each team’s next match opens when its last score is in.')}
           ${tick('matchThreads', e.matchThreads !== false, 'Discord match threads', 'A thread per match where players report the score.')}
+          ${tick('auto', flow.auto === true, 'Run without staff', 'The bot handles no-shows, disputes, flipped scores and stats by itself.')}
           ${tick('readyUp', flow.readyUp === true, 'Check-in', `Players check in once; a team plays when ${Number(e.teamSize) || 4} are in.`)}
           <div class="field-row">
             <label class="field"><span>Break before finals</span><select name="breakMinutes">${mins([5, 10, 15, 20, 30, 45, 60], flow.breakMinutes ?? '', opt('', 'Until an admin opens them', flow.breakMinutes ?? ''))}</select></label>
@@ -200,6 +201,7 @@ function readDetails(form) {
     flow: {
       ...(page.existing?.flow ?? {}),
       on: form.querySelector('[name=flowOn]')?.checked ?? true,
+      auto: form.querySelector('[name=auto]')?.checked ?? false,
       readyUp: form.querySelector('[name=readyUp]')?.checked ?? false,
       breakMinutes: val('breakMinutes') === '' ? null : Number(val('breakMinutes')),
       stuckMinutes: Number(val('stuckMinutes')) || FLOW_DEFAULTS.stuckMinutes,

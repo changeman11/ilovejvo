@@ -34,3 +34,10 @@ test('the last line on a side gets the last player; an unclear name with two lef
   assert.equal(out[2].playerId, null);
   assert.equal(out[3].playerId, null);
 });
+
+test('club tags don’t hide a player: "OM BT" is BT, "OM - Evori" is Evori', () => {
+  const t = { om: ['bt', 'ev', 'gl'], x: ['q'] };
+  const k = { bt: { names: ['BT'], prints: [] }, ev: { names: ['《◇🅔🅥◇》', 'Evori'], prints: [] }, gl: { names: ['Glaxiel'], prints: [] }, q: { names: ['Quentin'], prints: [] } };
+  const out = whoIsWho([{ side: 0, text: 'OM BT' }, { side: 0, text: 'OM - Evori' }, { side: 0, text: 'OM zz' }], t, k);
+  assert.deepEqual(out.map((o) => o.playerId).slice(0, 2), ['bt', 'ev']);
+});

@@ -26,7 +26,9 @@ const score = (sets) => {
   return `${h}–${a}`;
 };
 const setList = (sets) => (sets ?? []).map((s) => `${s.home}–${s.away}`).join(' · ');
-export { score as scoreOf, setList as setsLine, esc as safeName };
+// The winning team's name for these sets (home team's points first).
+const winnerOf = (m, sets) => teamName((sets ?? []).filter((s) => Number(s.home) > Number(s.away)).length > (sets ?? []).length / 2 ? m.home : m.away);
+export { score as scoreOf, setList as setsLine, esc as safeName, winnerOf };
 
 // A squad as lines: 👑 captain first, Discord mentions where we know them (mentions inside an
 // embed don't ping anyone).
@@ -43,7 +45,7 @@ function voteLines(m, side) {
     const p = m.playersById[v.playerId];
     const who = `${p?.captain ? '👑 ' : ''}${esc(p?.displayName ?? v.playerId)}`;
     const shots = v.screenshotPaths?.length ? ` 📸${v.screenshotPaths.length > 1 ? `×${v.screenshotPaths.length}` : ''}` : '';
-    return `${agreed(v) ? '✅' : '🗳️'} ${who}: **${score(v.sets)}** (${setList(v.sets)})${shots}${v.via === 'discord' ? '' : ' · site'}`;
+    return `${agreed(v) ? '✅' : '🗳️'} ${who}: **${esc(short(winnerOf(m, v.sets), 24))} won** (${setList(v.sets)})${shots}${v.via === 'discord' ? '' : ' · site'}`;
   }).join('\n');
 }
 
@@ -115,7 +117,7 @@ export function voteModal(m, existing) {
       {
         type: 18, // label
         label: `Set scores (${short(home, 20)} first)`.slice(0, 45),
-        description: `Best of ${m.format.bestOf}, sets to ${m.format.pointsPerSet}. Like: 10-7, 8-10, 12-10`.slice(0, 100),
+        description: `${short(teamName(m.home), 30)}’s points go FIRST, even if they lost. Like: 10-7, 8-10, 12-10`.slice(0, 100),
         component: {
           type: 4, // text input
           custom_id: 'sets',
@@ -251,7 +253,7 @@ export function statsCheck(m, rows, pings = []) {
     embeds: [{
       title: allDone ? '📊 Stats: all confirmed ✅' : `📊 Check your stats (${confirmed}/${onShot.length} confirmed)`,
       color: allDone ? TEAL : BLUE,
-      description: `Read from the end-of-match screenshot. **Check your own line**: right → **✅ My line is right**, wrong → **✏️ Fix a line**. 👑 Captains can confirm or fix anyone in their club. Staff submit them once you’re done.\n${home.head}`,
+      description: `Read from the end-of-match screenshot. **Check your own line**: right → **✅ My line is right**, wrong → **✏️ Fix a line**. 👑 Captains can confirm or fix anyone in their club. ${m.b?.event?.flow?.auto ? 'They’re published by themselves a few minutes later.' : 'Staff submit them once you’re done.'}\n${home.head}`,
       fields: [
         { name: `🔵 ${short(m.home?.name ?? 'Home', 60)}`, value: home.body.slice(0, 1024), inline: false },
         { name: `🔴 ${short(m.away?.name ?? 'Away', 60)}`, value: away.body.slice(0, 1024), inline: false },

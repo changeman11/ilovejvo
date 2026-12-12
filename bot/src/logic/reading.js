@@ -39,7 +39,7 @@ export function mergeReadings(outs) {
 // READER_V: bumped when the reader gets better; an older bot reading that came out short (fewer
 // lines than minLines) or found no table is read again once. v2 (2026-11-21): tables whose
 // "player" heading is covered are found from their column headings.
-export const READER_V = 3; // v3 (2026-11-21): reads the menu pop-up and combines a match's screenshots
+export const READER_V = 4; // v4 (2026-12-12): rank shields, light theme, pop-up with its banner, MVP badge
 export function shotToRead(result, subs, { tried = new Map(), now = Date.now(), retryMs = 15 * 60 * 1000, minLines = 0 } = {}) {
   if (!result || result.forfeit || result.statsStatus !== 'pending') return null;
   const shot = shotFor(result, subs);
@@ -84,7 +84,7 @@ export function placeLines(lines, { homeTeamId, awayTeamId, homeSquad, awaySquad
     names: [p.displayName, ...(p.gameNames ?? [])].filter(Boolean),
     prints: prints[p.id] ?? [],
   }]));
-  const who = whoIsWho(lines.map((l) => ({ side: l.side, text: l.name || l.nameText, print: l.print ? printFromText(l.print) : null })), teams, known);
+  const who = whoIsWho(lines.map((l) => ({ side: l.side, text: l.nameText || l.name, print: l.print ? printFromText(l.print) : null })), teams, known);
   return lines.map((l, i) => ({
     side: l.side === 0 ? 'left' : 'right',
     nameText: l.nameText ?? '',
@@ -92,6 +92,7 @@ export function placeLines(lines, { homeTeamId, awayTeamId, homeSquad, awaySquad
     print: l.print ?? null,
     playerId: who[i].playerId,
     matchedBy: who[i].playerId ? who[i].why : null,
+    ...(l.mvp ? { mvp: true } : {}), // the game's own MVP badge (one per team)
     stats: l.stats,
   }));
 }

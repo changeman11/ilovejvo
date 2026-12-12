@@ -222,10 +222,10 @@ test('votes in Discord: saved like the site does, then the score goes live when 
   const first = w.rest.commits.find((c) => c[0].path.includes('/submissions/'));
   assert.deepEqual(first[0].serverTime, ['updatedAt'], 'the server stamps the time, as the rules want');
   assert.ok(first.some((x) => x.path.startsWith('auditLog/') && x.data.by === 'bot-uid'), 'an audit entry, like every site save');
-  assert.ok(w.io.posts.some((p) => /voted \*\*2–0\*\*/.test(p.message.content) && p.files.length === 1), 'shown in the thread with the screenshot');
+  assert.ok(w.io.posts.some((p) => /says \*\*.+ won\*\*/.test(p.message.content) && p.files.length === 1), 'shown in the thread with the screenshot');
 
   await w.matches.sync();
-  assert.match(lastCard(w.io).embeds[0].fields[2].value, /Ana: \*\*2–0\*\*/, 'the card shows the vote');
+  assert.match(lastCard(w.io).embeds[0].fields[2].value, /Ana: \*\*Reef Raiders won\*\*/, 'the card shows the vote');
 
   // Tide votes something else: disputed.
   reply = await w.matches.modal('mtm:night__f1', user(ids.b1), { sets: '10-7, 8-10, 10-8', files: [] });
@@ -428,7 +428,7 @@ test('check your stats: players confirm their own line, captains their team, and
   w.bundle.results.f1 = { ...w.bundle.results.f1, statsStatus: 'reviewed', playerStats: { dA1: { teamId: 'reef', pts: 12 } } };
   await w.matches.sync();
   const after = w.io.edits.filter((e) => e.messageId === w.matches.threads.get('night__f1').checkMsgId).at(-1).message;
-  assert.match(after.content, /Stats submitted by staff/);
+  assert.match(after.content, /Stats are in/);
   assert.deepEqual(after.components, []);
 });
 

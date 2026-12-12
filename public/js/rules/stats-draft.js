@@ -51,6 +51,13 @@ export function draftSummary(result, ctx, statKeys) {
   return { lines, unknown, offTeam, confirmed: lines.filter((l) => l.confirmed).length, total: lines.length };
 }
 
+// The game's own MVP of the winning team (the badge on the screenshot), or null when it wasn't read
+// for exactly one of their players (2026-12-12).
+export function draftMvp(result, winnerTeamId, ctx) {
+  const list = (result?.statsDraft?.rows ?? []).filter((r) => r.mvp && r.playerId && !r.notPlayer && teamOf(r.playerId, ctx) === winnerTeamId);
+  return list.length === 1 ? list[0].playerId : null;
+}
+
 // The playerStats to save ({ playerId: { teamId, pts, ... } }). Missing numbers count as 0.
 export function playerStatsFromDraft(summary, statKeys) {
   return Object.fromEntries(summary.lines.map((l) => [l.playerId, { teamId: l.teamId, ...cleanStatLine(l.stats, statKeys) }]));

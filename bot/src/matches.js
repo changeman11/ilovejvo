@@ -387,7 +387,7 @@ export class MatchThreads {
     await this.rest.token();
     const botUid = this.rest.uid;
     const now = this.clock.now();
-    const extra = (teamId) => (m.b.rosters?.[teamId]?.playerIds ?? []).map((pid) => m.playersById[pid]).filter(Boolean);
+    const extra = (teamId) => [...(m.b.rosters?.[teamId]?.playerIds ?? []), ...(m.b.checkins ?? []).filter((c) => c.teamId === teamId).map((c) => c.playerId)].map((pid) => m.playersById[pid]).filter(Boolean);
     const squad = (list, teamId) => [...list, ...extra(teamId).filter((p) => !list.some((q) => q.id === p.id))];
     const rows = placeLines(out.lines, {
       homeTeamId: m.f.homeTeamId, awayTeamId: m.f.awayTeamId,
@@ -516,7 +516,7 @@ export class MatchThreads {
       // Submitted by staff (or the reading went): show the final state, without buttons.
       const json = 'done';
       if (this.checks.get(id) === json) return;
-      await this.io.edit(t.checkMsgId, { content: '📊 **Stats submitted by staff.** They’re on the match page. Thanks!', embeds: [], components: [], allowedMentions: { parse: [] } }, t.threadId).catch(() => {});
+      await this.io.edit(t.checkMsgId, { content: '📊 **Stats are in.** They’re on the match page. Thanks!', embeds: [], components: [], allowedMentions: { parse: [] } }, t.threadId).catch(() => {});
       this.checks.set(id, json);
       return;
     }
@@ -900,12 +900,12 @@ export class MatchThreads {
     const who = `${isCaptain(team, profile) ? '👑 ' : ''}**${views.safeName(profile.displayName)}** (${views.safeName(team.name)})`;
     const line = confirming
       ? `👑 ${who} confirmed **${views.scoreOf(sets)}** (${views.setsLine(sets)}).`
-      : `🗳️ ${who} voted **${views.scoreOf(sets)}** (${views.setsLine(sets)})${posted.length ? ' 📸' : ''}.`;
+      : `🗳️ ${who} says **${views.safeName(views.winnerOf(m, sets))} won** (${views.setsLine(sets)})${posted.length ? ' 📸' : ''}.`;
     if (t?.threadId) await this.io.post({ content: line, allowedMentions: { parse: [] } }, t.threadId, posted).catch(() => {});
 
     const other = team.id === m.f.homeTeamId ? m.away : m.home;
     const disputed = !agreed && m.subs.some((s) => s.teamId === other?.id);
     const note = failed ? `\n(${failed} screenshot${failed === 1 ? '' : 's'} couldn’t be copied: you can add ${failed === 1 ? 'it' : 'them'} on the site.)` : '';
-    return { ephemeral: views.voteSaved({ agreed: Boolean(agreed), disputed, otherName: other?.name ?? 'the other team' }) + note };
+    return { ephemeral: `You reported that **${views.safeName(views.winnerOf(m, sets))} won**. Not right? Press **Report score** again: ${views.safeName(m.home?.name ?? 'the home team')}’s points go first.\n${views.voteSaved({ agreed: Boolean(agreed), disputed, otherName: other?.name ?? 'the other team' })}${note}` };
   }
 }

@@ -132,6 +132,14 @@ Every event has its own settings. **The event's 📜 Event rules section (on its
 - If teams disagree, staff decide using the screenshots. Keep your screenshot until the result and stats are on the site.
 - Mistakes are fixed with **🛠 Fix this result** on the match page.
 
+# Events that run without staff
+Some events run by themselves (the event page says so). The bot then decides:
+- **No-show:** not enough players checked in 15 minutes after your match could start = forfeit (5 minutes for later matches). One player short can still play.
+- **Only one team reports:** their score stands after 10 minutes.
+- **Scores don't match:** the end-of-match screenshot decides after 15 minutes.
+- **Score typed the wrong way round:** fixed by itself when the screenshot clearly shows it.
+Something wrong? Both teams can change it with **🛠 Fix this result** on the match page.
+
 # Forfeits
 - A team that doesn't show (or can't field enough players) can be given a forfeit loss by staff.
 - A club that disbands or is taken out of an event after its fixtures are set forfeits its remaining matches there automatically.

@@ -28,6 +28,7 @@ import { EventPings } from './event-pings.js';
 import { EventRole } from './event-role.js';
 import { Withdrawals } from './withdrawals.js';
 import { EventKeeper } from './event-keeper.js';
+import { Referee } from './referee.js';
 import { PickupPing } from './pickup-ping.js';
 
 const log = {
@@ -133,6 +134,7 @@ let eventPings = null;
 let eventRole = null;
 let withdrawals = null;
 let eventKeeper = null;
+let referee = null;
 let pickupPing = null;
 
 client.once(Events.ClientReady, async () => {
@@ -162,6 +164,11 @@ client.once(Events.ClientReady, async () => {
       matches = new MatchThreads({ io: discord.matchIo, site: matchSite, rest: store.rest, config, log, reader, store });
       matchSite.start();
       await matches.start();
+      // Keeps events that "run without staff" moving: no-shows, disputes, flipped scores, stats.
+      if (config.referee) {
+        referee = new Referee({ matches, store, config, log });
+        referee.start();
+      }
       if (!(await checkMessageContent(config.token))) {
         log.warn('⚠️  "Message Content Intent" is off in the Developer Portal (Bot page), so the bot can’t see screenshots posted in match threads.');
       }
@@ -423,6 +430,7 @@ async function stop(signal) {
   eventRole?.stop();
   withdrawals?.stop();
   eventKeeper?.stop();
+  referee?.stop();
   await Promise.race([Promise.all([pickup?.shutdown(), ranked?.shutdown()]), new Promise((r) => setTimeout(r, 8000))]);
   await client.destroy();
   process.exit(0);

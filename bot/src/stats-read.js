@@ -15,9 +15,9 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { STAT_ORDER, layoutFromWords, cellRect, nameSearchRect, cleanName } from './site-rules/endscreen.js';
+import { STAT_ORDER, layoutFromWords, cellRect, nameSearchRect, rowCentre, cleanName } from './site-rules/endscreen.js';
 import { readCell } from './site-rules/glyphs.js';
-import { isNameInk, nameArea, namePrint, printToText } from './site-rules/namepics.js';
+import { isNameInk, isTeamInk, nameArea, namePrint, printToText, withoutRank } from './site-rules/namepics.js';
 import { popupLayout, popupCellRect, popupNameRect } from './popup-layout.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -36,6 +36,28 @@ export function greyOf(data, info) {
     g[p] = Math.max(r, gg, b) - Math.min(r, gg, b) > 60 ? 0 : Math.round(0.3 * r + 0.59 * gg + 0.11 * b);
   }
   return { data: g, width: info.width, height: info.height };
+}
+
+// The yellow "mvp" badge next to a line's numbers: a yellow strip about a column wide, level with
+// the row, between the name and the first number (a yellow title pill sits lower).
+export function hasMvpBadge(raw, info, { left, right, cy, gap }) {
+  for (const dy of [-0.15, -0.12]) {
+    const y = Math.round(cy + dy * gap);
+    if (y < 0 || y >= info.height) continue;
+    let run = 0; let miss = 0;
+    for (let x = Math.max(0, Math.round(left)); x < Math.min(info.width, right); x++) {
+      const i = (y * info.width + x) * info.channels;
+      if (raw[i] > 215 && raw[i + 1] > 165 && raw[i + 2] < 130) { run += 1 + miss; miss = 0; if (run >= 0.5 * gap) return true; } else if (run && ++miss > 2) { run = 0; miss = 0; }
+    }
+  }
+  return false;
+}
+
+// Which team's bar is at this spot (the game may put either team on the left): 'home' | 'away' | null.
+function barColour(raw, info, x, y) {
+  const i = (Math.round(y) * info.width + Math.round(x)) * info.channels;
+  const [r, g, b] = [raw[i], raw[i + 1], raw[i + 2]];
+  return g > 200 && r < 150 ? 'home' : r > 200 && g < 120 && b > 120 ? 'away' : null;
 }
 
 export function cutCell(img, rect) {
@@ -112,6 +134,7 @@ export class ShotReader {
     await worker.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '' });
     const lines = [];
     for (const [side, panel] of layout.panels.entries()) {
+      const team = barColour(raw, info, (panel.cols.rec ?? panel.cols.spk), panel.headerY + 0.8 * layout.colGap);
       for (let row = 0; row < rowsPerSide; row++) {
         const stats = {};
         let cells = 0; let empty = 0;
@@ -126,8 +149,12 @@ export class ShotReader {
         // An empty slot (fewer players than rows) has nothing in most of its cells; real lines
         // show faint zeros.
         if (!cells || empty > cells / 2) continue;
-        const name = await this.readName(worker, raw, info, nameSearchRect(layout, panel, row));
-        lines.push({ side, row, ...name, stats });
+        const rect = nameSearchRect(layout, panel, row);
+        const name = await this.readName(worker, raw, info, rect, team);
+        // Nothing but guesses and no name: scenery behind an empty slot, not a player.
+        if (!name.nameText && Object.values(stats).filter((c) => !c.sure).length > cells / 2) continue;
+        const mvp = hasMvpBadge(raw, info, { left: rect.left, right: panel.cols.pts - 0.4 * layout.colGap, cy: rowCentre(layout, panel, row), gap: layout.colGap });
+        lines.push({ side, row, ...name, ...(mvp ? { mvp } : {}), stats });
       }
     }
     return { size, lines };
@@ -139,6 +166,8 @@ export class ShotReader {
     const lay = popupLayout(raw, info);
     if (!lay) return { error: 'no stats table found (is it the end-of-match screen?)', size };
     const grey = greyOf(raw, info);
+    // Light theme: turned around, so the digits are light on dark like everywhere else.
+    if (lay.light) for (let p = 0, i = 0; p < grey.data.length; p++, i += info.channels) grey.data[p] = Math.min(255, 285 - Math.round(0.3 * raw[i] + 0.59 * raw[i + 1] + 0.11 * raw[i + 2])); // +30: the same ink levels as the dark theme
     await worker.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '' });
     const lines = [];
     const perSide = [0, 0];
@@ -152,21 +181,45 @@ export class ShotReader {
         if (stats[stat].why === 'nothing there') empty++;
       });
       if (empty > STAT_ORDER.length / 2) continue;
-      const name = await this.readName(worker, raw, info, popupNameRect(lay, r.cy));
-      lines.push({ side: r.side, row: perSide[r.side]++, ...name, stats, layout: 'popup' });
+      const rect = popupNameRect(lay, r.cy);
+      const name = await this.readName(worker, raw, info, rect, `${r.side === 0 ? 'home' : 'away'}${lay.light ? 'Light' : ''}`);
+      const mvp = hasMvpBadge(raw, info, { left: rect.left, right: lay.cols[0] - 0.4 * lay.gap, cy: r.cy, gap: lay.gap });
+      lines.push({ side: r.side, row: perSide[r.side]++, ...name, ...(mvp ? { mvp } : {}), stats, layout: 'popup' });
     }
     if (!lines.length) return { error: 'no stats table found (is it the end-of-match screen?)', size };
     return { size, lines, layout: 'popup' };
   }
 
   // One line's name: its picture (as text, to store) and its text, read from just the name.
-  async readName(worker, img, info, rect) {
+  // team: 'home' | 'away' = read only that team's colour (falls back to any name colour).
+  async readName(worker, img, info, rect, team = null) {
     const sl = Math.max(0, Math.round(rect.left)); const st = Math.max(0, Math.round(rect.top));
     const sw = Math.min(info.width - sl, Math.round(rect.width)); const sh = Math.min(info.height - st, Math.round(rect.height));
     if (sw < 4 || sh < 4) return { nameText: '', name: '', print: null };
-    const ink = new Uint8Array(sw * sh);
-    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const i = ((st + y) * info.width + sl + x) * info.channels; ink[y * sw + x] = isNameInk(img[i], img[i + 1], img[i + 2]) ? 1 : 0; }
-    const a = nameArea(ink, sw, sh);
+    const inkOf = (test) => {
+      const ink = new Uint8Array(sw * sh);
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const i = ((st + y) * info.width + sl + x) * info.channels; ink[y * sw + x] = test(img[i], img[i + 1], img[i + 2]) ? 1 : 0; }
+      return ink;
+    };
+    let ink = inkOf(team ? isTeamInk[team] : isNameInk);
+    // Badges aren't in the team's colour, so a wider gap (after the rank number) is still the name.
+    let a = nameArea(ink, sw, sh, team ? { wordGap: 1.3 } : {});
+    if (a && team) {
+      // How much of these columns (area pixels, level with the name) is bright: is a shield there?
+      const bright = (x0, x1) => {
+        let n = 0; let all = 0;
+        const mid = (a.y0 + a.y1) / 2; const r = (a.y1 - a.y0) / 4;
+        for (let y = Math.round(mid - r); y <= mid + r; y++) for (let x = Math.round(x0); x <= x1; x++) {
+          const X = sl + x; if (X < 0) continue;
+          const i = ((st + y) * info.width + X) * info.channels;
+          all++;
+          if (Math.max(img[i], img[i + 1], img[i + 2]) > 95) n++;
+        }
+        return all ? n / all : 0;
+      };
+      a = withoutRank(ink, sw, a, bright);
+    }
+    if (!a && team) { ink = inkOf(isNameInk); a = nameArea(ink, sw, sh); }
     if (!a) return { nameText: '', name: '', print: null };
     const pad = 2;
     const x0 = Math.max(0, a.x0 - pad); const y0 = Math.max(0, a.y0 - pad);
@@ -177,7 +230,7 @@ export class ShotReader {
       .extend({ top: 12, bottom: 12, left: 12, right: 12, background: { r: 255, g: 255, b: 255 } }).png().toBuffer();
     const { data } = await worker.recognize(png);
     const nameText = data.text.trim();
-    const print = namePrint(ink, sw, sh);
+    const print = namePrint(ink, sw, sh, a);
     return { nameText, name: cleanName(nameText) || nameText, print: print ? printToText(print) : null };
   }
 }

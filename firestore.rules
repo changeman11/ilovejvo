@@ -197,6 +197,13 @@ service cloud.firestore {
               && !exists(/databases/$(database)/documents/events/$(eventId)/entries/$(teamId))
               && !(teamId in e.get('teamIds', [])));
     }
+    // The bot's referee (bot/src/referee.js, 2026-12-12) may settle matches, only in an event whose
+    // admins turned on "Run without staff" (flow.auto).
+    function botReferees(eventId) {
+      return isPickupBot() && stampedByMe()
+          && get(/databases/$(database)/documents/events/$(eventId)).data.published == true
+          && get(/databases/$(database)/documents/events/$(eventId)).data.get('flow', {}).get('auto', false) == true;
+    }
     function fixAfter(eventId, fixId) { return getAfter(/databases/$(database)/documents/events/$(eventId)/corrections/$(fixId)).data; }
 
     // A player's fix for a match that already has a score: they're signed in as that player, the
@@ -263,6 +270,27 @@ service cloud.firestore {
           && request.resource.data.forfeit is map
           && request.resource.data.forfeit.teamId in [fixtureDoc(eventId, fixtureId).homeTeamId, fixtureDoc(eventId, fixtureId).awayTeamId]
           && teamWithdrawn(eventId, request.resource.data.forfeit.teamId);
+        // The referee: a forfeit for a team that isn't there, or one player's vote as it was sent.
+        allow create: if request.resource.data.get('refereed', null) is string && botReferees(eventId) && validResult()
+          && request.resource.data.playerStats.size() == 0
+          && ((request.resource.data.forfeit is map
+                && request.resource.data.forfeit.teamId in [fixtureDoc(eventId, fixtureId).homeTeamId, fixtureDoc(eventId, fixtureId).awayTeamId])
+              || (request.resource.data.forfeit == null && request.resource.data.statsStatus == 'pending'
+                && voteAfter(eventId, request.resource.data.confirmedBy[0]).fixtureId == fixtureId
+                && voteAfter(eventId, request.resource.data.confirmedBy[0]).sets == request.resource.data.sets));
+        // ... a score typed the wrong way round, turned round once (same sets, home and away swapped).
+        allow update: if request.resource.data.get('refereed', null) == 'flipped' && resource.data.get('refereed', null) != 'flipped'
+          && botReferees(eventId) && resource.data.get('forfeit', null) == null && resource.data.get('statsStatus', '') == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sets', 'refereed', 'updatedBy', 'updatedAt'])
+          && request.resource.data.sets.size() == resource.data.sets.size()
+          && request.resource.data.sets[0].home == resource.data.sets[0].away && request.resource.data.sets[0].away == resource.data.sets[0].home
+          && request.resource.data.sets[1].home == resource.data.sets[1].away && request.resource.data.sets[1].away == resource.data.sets[1].home;
+        // ... and stats read clearly from the screenshot, published.
+        allow update: if request.resource.data.get('autoPublished', false) == true && resource.data.get('statsStatus', '') == 'pending'
+          && botReferees(eventId) && request.resource.data.statsStatus == 'reviewed'
+          && resource.data.get('forfeit', null) == null && resource.data.statsDraft.reader == 'bot'
+          && request.resource.data.playerStats is map && request.resource.data.playerStats.size() <= 12
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['playerStats', 'mvpPlayerId', 'statsStatus', 'autoPublished', 'updatedBy', 'updatedAt']);
         // Published with stat lines missing (fewer than both teams' players): the bot sends it back to
         // "Stats to check" once, with a fuller reading of its screenshots (bot/src/matches.js reopenShort).
         allow update: if isPickupBot() && stampedByMe()
@@ -393,6 +421,9 @@ service cloud.firestore {
         allow create: if isPickupBot() && stampedByMe() && collection == 'fixtures'
           && (docId.matches('auto-.*') || docId.matches('finals-.*'))
           && get(/databases/$(database)/documents/events/$(eventId)).data.get('status', 'upcoming') == 'upcoming';
+        // The bot's referee starts a match whose team is one player short.
+        allow update: if collection == 'fixtures' && botReferees(eventId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['startedAt', 'updatedBy', 'updatedAt']);
         allow delete: if isAdmin() && collection in ['fixtures', 'rosters'];
       }
     }

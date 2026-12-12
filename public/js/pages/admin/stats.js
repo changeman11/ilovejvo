@@ -16,7 +16,7 @@ import { saveResult, rememberGameNames } from '../../admin-data.js';
 import { checkResult } from '../../rules/match.js';
 import { formatFor } from '../../rules/season.js';
 import { suggestMvp, matchMvp } from '../../rules/results.js';
-import { draftSummary, playerStatsFromDraft } from '../../rules/stats-draft.js';
+import { draftSummary, playerStatsFromDraft, draftMvp } from '../../rules/stats-draft.js';
 import { statFlags, perSetHighs, setsPlayed } from '../../rules/stat-checks.js';
 import { shotFor } from '../../stats-reader.js';
 import { mediaUrl } from '../../media.js';
@@ -184,7 +184,11 @@ async function publish(root, items) {
         result: {
           ...keep,
           playerStats,
-          mvpPlayerId: check.ok ? matchMvp({ ...result, playerStats }, check.winner === 'home' ? f.homeTeamId : f.awayTeamId) : null,
+          // The game's MVP badge from the screenshot; without it, the winners' top scorer.
+          mvpPlayerId: check.ok ? (() => {
+            const winner = check.winner === 'home' ? f.homeTeamId : f.awayTeamId;
+            return matchMvp({ ...result, mvpPlayerId: result.mvpPlayerId ?? draftMvp(result, winner, { homeTeamId: f.homeTeamId, awayTeamId: f.awayTeamId, playersById: b.playersById, rosters: b.rosters, checkins: b.checkins ?? [] }), playerStats }, winner);
+          })() : null,
           statsStatus: 'reviewed',
         },
       });

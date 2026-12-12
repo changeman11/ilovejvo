@@ -157,6 +157,7 @@ export function loadConfig(env = process.env) {
   // Forfeits for clubs that left an event (withdrawals.js, 2026-11-21): on unless AUTO_FORFEITS=0.
   config.autoForfeits = text('AUTO_FORFEITS') !== '0';
   config.eventKeeper = text('EVENT_KEEPER') !== '0';
+  config.referee = text('REFEREE') !== '0';
   // 🎟️ Event Player role (event-role.js, 2026-11-21): on unless EVENT_ROLE=0.
   config.eventRole = text('EVENT_ROLE') !== '0';
   config.eventRoleMinutes = number('EVENT_ROLE_MINUTES', 5, 1, 1440);

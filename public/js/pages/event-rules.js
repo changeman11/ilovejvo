@@ -61,8 +61,10 @@ export function eventRulesSections(e, { teams = 0 } = {}) {
   sections.push(['Results & integrity', [
     'Players on either team report the set scores on the match page. When a vote from each team agrees, the score goes live straight away.',
     'A captain (club manager) can confirm the other team’s score with one tap instead.',
-    'Upload the full end-of-match screenshot (not cropped): admins read every player’s stats from it. Players never type stats, and a match without a screenshot can’t count stats.',
-    flow ? `If the scores don’t match, or only one team reports, for ${flow.stuckMinutes} minutes, admins are called in and decide.` : 'If the scores don’t match, admins decide.',
+    `Upload the full end-of-match screenshot (not cropped): ${flow?.auto ? 'the bot reads' : 'admins read'} every player’s stats from it. Players never type stats, and a match without a screenshot can’t count stats.`,
+    flow?.auto ? '<b>This event runs without staff.</b> If only one team reports, their score stands after 10 minutes. If the scores don’t match, the screenshot decides after 15 minutes.' : flow ? `If the scores don’t match, or only one team reports, for ${flow.stuckMinutes} minutes, admins are called in and decide.` : 'If the scores don’t match, admins decide.',
+    flow?.auto ? 'A score typed the wrong way round is fixed by the bot when the screenshot clearly shows it. Stats are published by themselves about 5 minutes after they’re read.' : null,
+    flow?.auto && flow.readyUp ? '<b>No-shows:</b> a team without enough players checked in 15 minutes after its match could start forfeits it (5 minutes for later matches). One player short can still play.' : null,
     'Admins can correct any result. Every admin change is recorded in an audit log that can’t be edited.',
   ]]);
   if (e.showTable || groups > 1) {

@@ -13,6 +13,7 @@ import { finalsOpenToSave } from './site-rules/flow.js';
 import { seasonOf } from './site-rules/award-event.js';
 
 const MIN = 60000;
+const SETTLE_MS = 3 * MIN;
 export const keeperDue = (event, now) => event.published !== false && (event.status ?? 'upcoming') === 'upcoming'
   && event.date && !event.timeTbd && now >= event.date - 20 * MIN && now <= event.date + 12 * 60 * MIN;
 
@@ -70,7 +71,10 @@ export class EventKeeper {
       await this.rest.token();
       const uid = this.rest.uid;
       const { toSave, lockGroup } = b.plan;
-      if (toSave.length) {
+      // Finals teams are only fixed a few minutes after the last score went in, so a score typed the
+      // wrong way round (referee.js) is put right before anyone is drawn into the next round.
+      const last = Math.max(0, ...Object.values(b.results).map((r) => r.enteredAt ?? 0));
+      if (toSave.length && (lockGroup || now - last >= SETTLE_MS)) {
         const writes = toSave.map((f) => ({
           path: `events/${event.id}/fixtures/${f.id}`,
           data: { ...storedFixture(f), updatedBy: uid },
