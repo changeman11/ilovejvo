@@ -176,7 +176,7 @@ test('captain role end to end: made once, follows a hand-over', async () => {
   const cap = discord.roleNamed('Captain');
   assert.ok(cap, 'the captain role is made');
   assert.equal(store.getMeta('captainRole'), cap);
-  assert.deepEqual(discord.roleList.get(cap), { name: 'Captain', color: 0xffe200, hoist: false });
+  assert.deepEqual(discord.roleList.get(cap), { name: 'Captain', color: 0xffe200, hoist: false, mentionable: true });
   assert.ok(discord.members.get(A).has(cap));
   assert.ok(!discord.members.get(B).has(cap), 'Tide has no manager listed');
 

@@ -88,7 +88,7 @@ Each stat has a 🥇 1st, 🥈 2nd and 🥉 3rd place, worked out from the **las
 
 ## What are the Discord roles?
 - **Club role:** your club's name in its colour, so teammates share a name colour. Anyone can **@ ping it** to reach the whole club (e.g. to arrange a scrim).
-- **Captain:** every club manager.
+- **Captain:** every club manager. Anyone can **@ ping it** to reach all the managers (e.g. about sign-ups).
 - **🎟️ Event Player:** you're in an upcoming or running event.
 - **Award roles:** your current 🥇 1st places.
 - **🏆 Pre-launch Champion:** you won an event before the game launched.

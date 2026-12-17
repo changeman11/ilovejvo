@@ -20,7 +20,7 @@ Newest first. Each work session adds an entry: what changed, deployed or not, wh
 
 ## Log
 
-- **2026-12-17 (Claude):** Club roles are pingable (`mentionable`): new ones made that way, older ones switched on by the bot (`club-roles.js`; `editRole` takes `mentionable`). All 24 checked on Discord. FAQ updated.
+- **2026-12-17 (Claude):** Club roles and the Captain role are pingable (`mentionable`): new ones made that way, older ones switched on by the bot (`club-roles.js`; `editRole` takes `mentionable`). All 24 checked on Discord. FAQ updated.
 
 - **2026-12-12 (Claude):** TOURNAMENT 3 - 4v4 created (Sun 13 Dec 8pm AEDT, `8XaFvbLF2nFUubEnb2xX`, flow.auto on). **Stats reader v4** for the game's new screens: names read by team colour (rank shields, numbers and icons ignored), light-theme and bannered/cropped match-details pop-ups, MVP badge, club tags ("OM BT"), 105 players' name pictures relearned. TOURNAMENT 2 re-read: 56/56 screenshots, 0 sure numbers wrong, 445 names right, 0 wrong, 3 to ask. **Referee** (`bot/src/referee.js`, `logic/referee.js`, REFEREE=0 off) for events with "Run without staff" (`event.flow.auto`): no-show forfeits, one-sided/disputed scores, flipped scores, publishing clear stats, champions post. Rules: `botReferees()`. Event keeper waits 3 min after the last score before drawing finals. Vote messages name the winner. Rehearsed end to end in the emulator (`scripts/rehearsal/night.mjs`).
 

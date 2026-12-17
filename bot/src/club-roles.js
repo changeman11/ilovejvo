@@ -207,7 +207,7 @@ export class ClubRoles {
     if (roleId && !existing.has(roleId)) roleId = null;
     if (!roleId) {
       await attempt(async () => {
-        roleId = await this.io.createRole({ name, color: CAPTAIN_COLOR, hoist: false });
+        roleId = await this.io.createRole({ name, color: CAPTAIN_COLOR, hoist: false, mentionable: true });
         result.created++;
         await this.store.setMeta('captainRole', roleId);
       });
@@ -217,7 +217,12 @@ export class ClubRoles {
         const id = String(p.discordId ?? '');
         if (/^\d{15,22}$/.test(id) && !memberRoles.has(id)) memberRoles.set(id, await this.io.memberRoles(id).catch(() => null));
       }
-    } else if (existing.get(roleId).name !== name) {
+    } else if (existing.get(roleId).mentionable === false) {
+      // Anyone can @ the club managers (2026-12-17).
+      const r = existing.get(roleId);
+      if (await attempt(() => this.io.editRole(roleId, { name, color: r.color || CAPTAIN_COLOR, hoist: r.hoist, mentionable: true }))) result.updated++;
+    }
+    if (roleId && existing.get(roleId)?.name !== name && existing.has(roleId)) {
       if (await attempt(() => this.io.editRole(roleId, { name, color: existing.get(roleId).color || CAPTAIN_COLOR, hoist: existing.get(roleId).hoist }))) result.updated++;
     }
     const players = [...this.players].map(([id, p]) => ({ ...p, id })); // (stored without their id)
