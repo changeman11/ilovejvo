@@ -5,7 +5,9 @@
 // `cyclingCharacters` in config.js.
 
 import { cyclingCharacters } from './config.js';
-import { loadCharacters } from './data.js';
+import { loadCharacters, loadPeople } from './data.js';
+import { currentUser } from './auth.js';
+import { updateProfile } from './player-data.js';
 
 const DIR = '/images/characters/';
 const EVERY_MS = 6000;
@@ -49,10 +51,21 @@ const shuffled = (arr) => {
   return a;
 };
 
-// The player's favourite character (file name), or '' to let them take turns. Saved on this device.
+// The player's favourite character (file name), or '' to let them take turns. Saved on this device,
+// and on the player's account when they're signed in (players.character, 2026-12-17), so it
+// follows them to every device.
 const PICK_KEY = 'jvo.character';
 const getPick = () => { try { return localStorage.getItem(PICK_KEY) ?? ''; } catch { return ''; } };
 const setPick = (name) => { try { localStorage.setItem(PICK_KEY, name); } catch { /* fine */ } };
+
+// The signed-in player's profile, or null (not signed in, or no profile yet).
+async function myProfile() {
+  const user = await currentUser().catch(() => null);
+  if (!user) return null;
+  const { players } = await loadPeople().catch(() => ({ players: [] }));
+  const player = players.find((p) => p.uid === user.uid) ?? null;
+  return player ? { user, player } : null;
+}
 
 // The "character" button (bottom right of the Home court / phone banner) and its menu.
 export const characterPicker = (cls) => (cyclingCharacters
@@ -62,11 +75,11 @@ export const characterPicker = (cls) => (cyclingCharacters
     </div>`
   : '');
 
-function drawMenu(menu, names, chosen) {
+function drawMenu(menu, names, chosen, saved = false) {
   const item = (name, label) => `<button type="button" role="option" class="char-opt${name === chosen ? ' on' : ''}" aria-selected="${name === chosen}" data-char="${name}" title="${label}">${name
     ? `<img src="${srcOf(name)}" alt="" loading="lazy" decoding="async">`
     : '<span class="char-shuffle" aria-hidden="true">🔀</span>'}<span class="sr-only">${label}</span></button>`;
-  menu.innerHTML = `<p class="char-menu-title">Pick your character</p>
+  menu.innerHTML = `<p class="char-menu-title">Pick your character</p>${saved ? '<p class="char-menu-note">Saved to your account</p>' : ''}
     <div class="char-grid">${item('', 'Shuffle all')}${names.map((n, k) => item(n, `Character ${k + 1}`)).join('')}</div>`;
 }
 
@@ -80,6 +93,10 @@ export async function startCharacters(root) {
   const names = shuffled(all);
   if (!names.length) return;
 
+  // Signed in: their account's choice wins over this device's.
+  const me = await myProfile();
+  if (me && me.player.character !== undefined) setPick(me.player.character ?? '');
+
   // Character picker(s): choose one to keep, or shuffle.
   for (const pick of root.querySelectorAll('[data-char-pick]')) {
     const btn = pick.querySelector('.char-pick-btn');
@@ -88,7 +105,7 @@ export async function startCharacters(root) {
     const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.body.classList.remove('char-menu-open'); };
     btn.addEventListener('click', () => {
       const opening = menu.hidden;
-      if (opening) drawMenu(menu, all, getPick());
+      if (opening) drawMenu(menu, all, getPick(), Boolean(me));
       menu.hidden = !opening;
       document.body.classList.toggle('char-menu-open', opening);
       btn.setAttribute('aria-expanded', String(opening));
@@ -99,6 +116,12 @@ export async function startCharacters(root) {
       setPick(opt.dataset.char);
       close();
       run();
+      if (me && (me.player.character ?? '') !== opt.dataset.char) {
+        const changes = { character: opt.dataset.char || null };
+        updateProfile({ uid: me.user.uid, player: me.player, changes })
+          .then(() => { me.player = { ...me.player, ...changes }; })
+          .catch((err) => console.warn('Couldn’t save your character to your account:', err));
+      }
     });
     document.addEventListener('click', (e) => { if (!pick.contains(e.target) && !menu.hidden) close(); });
     pick.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); close(); btn.focus(); } });

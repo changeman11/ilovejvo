@@ -100,7 +100,10 @@ service cloud.firestore {
     }
     function validPlayerProfile(playerId) {
       return validCustomise('players/' + playerId) && optMedia('avatarPath', 'players/' + playerId + '/avatar/') && optFrame('avatarFrame')
-          && (!('lft' in request.resource.data) || request.resource.data.lft is bool);
+          && (!('lft' in request.resource.data) || request.resource.data.lft is bool)
+          // Their Home court character (a picture's name; null = take turns), 2026-12-17.
+          && (!('character' in request.resource.data) || request.resource.data.character == null
+              || (request.resource.data.character is string && request.resource.data.character.size() <= 120));
     }
     function validEvent() {
       let d = request.resource.data;
@@ -458,7 +461,7 @@ service cloud.firestore {
         || (signedIn() && resource.data.get('uid', null) == uid()
             && changedOnly(['displayName', 'number', 'bio', 'avatarUrl', 'discordName',
                             'tagline', 'theme', 'showcase', 'socials', 'avatarPath', 'bannerPath', 'backgroundPath',
-                            'avatarFrame', 'bannerFrame', 'backgroundFrame', 'lft',
+                            'avatarFrame', 'bannerFrame', 'backgroundFrame', 'lft', 'character',
                             'updatedBy', 'updatedAt'])
             && stampedByMe() && validName('displayName') && validPlayerProfile(playerId))
         // Owner joins a team, only by accepting a pending offer in the same save.

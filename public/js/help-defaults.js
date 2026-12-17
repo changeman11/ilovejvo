@@ -100,6 +100,10 @@ More in the **Roles** tab.
 ## Where are trophies shown?
 Event winners go in the club's **🏆 Trophy cabinet** on its page, and the latest champions show on the right of every page. Every player who played for the winning team gets a **🏆 Honours** entry on their profile. Winners of pre-launch events also get the **🏆 Pre-launch Champion** role on Discord, and events with a winner role give it to every player on the winning team.
 
+# Your character
+## Can I pick the character on the Home page?
+Yes: press **🏐 character** at the bottom right of the Home court (or the banner on phones) and pick one, or **🔀** to let them take turns. Signed in, it's **saved to your account**, so it shows on every device. The characters come from #in-game-characters on Discord: post yours there (full body, plain background) to get added.
+
 # Pickup games
 ## What is pickup?
 Quick games on the Discord. Sign up in #pickup (or on the site's Pickup page), and once enough players are in, the bot runs a ready check, picks a mode (2v2 to 6v6), and captains draft teams (or teams are random if most players vote for that). Results build your **Elo** rating. Elo and 1v1 RP started again at launch (21 November 2026); the old ones are under **🧪 Pre-launch ratings** on the Pickup page.

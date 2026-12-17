@@ -851,6 +851,7 @@ table.entry tr.off input[data-stat] { opacity: 0.35; }
   padding: 10px; background: #12131a; border: 3px solid var(--yellow); border-radius: 16px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
 }
 .char-menu-title { margin: 0 0 8px; color: #fff; font: 600 15px var(--font-head); }
+.char-menu-note { margin: -4px 0 8px; color: rgba(255,255,255,.75); font-size: 12px; }
 .char-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .char-opt {
   display: grid; place-items: center; aspect-ratio: 3 / 4; padding: 4px; border-radius: 10px; cursor: pointer;
