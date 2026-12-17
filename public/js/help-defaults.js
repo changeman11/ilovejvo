@@ -87,7 +87,7 @@ On the Stats page: **🔥 Last event**, **🌏 All time** or **🗄️ Archived*
 Each stat has a 🥇 1st, 🥈 2nd and 🥉 3rd place, worked out from the **last event with stats** (shown on the Stats page). The 🥇 1st place for each stat also gets a matching Discord role named after the award, like "Spike Royalty 💥" or "Point Machine 👑". When the next event's stats come in, the roles move to that event's top 3s automatically.
 
 ## What are the Discord roles?
-- **Club role:** your club's name in its colour, so teammates share a name colour.
+- **Club role:** your club's name in its colour, so teammates share a name colour. Anyone can **@ ping it** to reach the whole club (e.g. to arrange a scrim).
 - **Captain:** every club manager.
 - **🎟️ Event Player:** you're in an upcoming or running event.
 - **Award roles:** your current 🥇 1st places.

@@ -128,7 +128,7 @@ test('club roles end to end: made, coloured, grouped, given, moved and cleaned u
   assert.equal(first.created, 2);
   const reef = discord.roleNamed('Reef Raiders');
   const tide = discord.roleNamed('Tasman Tide');
-  assert.deepEqual(discord.roleList.get(reef), { name: 'Reef Raiders', color: 0x1438d8, hoist: true });
+  assert.deepEqual(discord.roleList.get(reef), { name: 'Reef Raiders', color: 0x1438d8, hoist: true, mentionable: true });
   assert.deepEqual([...discord.members.get(A)].sort(), ['mod', reef].sort(), 'other roles are kept');
   assert.deepEqual([...discord.members.get(B)], [tide]);
   assert.deepEqual([...discord.members.get(C)], []);
@@ -228,4 +228,22 @@ test('club roles are raised to one block right under the bot, so names show the 
   icons.length = 0;
   await roles.apply([]);
   assert.deepEqual(icons, [], 'set once, until the logo changes');
+});
+
+test('club roles can be pinged: new ones are made pingable, older ones are switched on', async () => {
+  const { ClubRoles } = await import('../src/club-roles.js');
+  const roles = new Map([['old', { name: 'Old FC', color: 1, hoist: false, mentionable: false }]]);
+  const meta = new Map([['clubRoles', { old: 'old' }]]);
+  const io = {
+    roles: async () => roles,
+    createRole: async (r) => { roles.set('new', { ...r }); return 'new'; },
+    editRole: async (id, r) => roles.set(id, { ...roles.get(id), ...r }),
+    deleteRole: async () => {}, memberRoles: async () => new Set(), addRole: async () => {}, removeRole: async () => {},
+  };
+  const cr = new ClubRoles({ io, site: null, store: { getMeta: (k) => meta.get(k), setMeta: async (k, v) => meta.set(k, v) }, config: { clubRolesHoist: false }, log: { info() {}, warn() {} } });
+  cr.teams = new Map([['old', { name: 'Old FC', status: 'approved', colors: { primary: '#000001' } }], ['new', { name: 'New FC', status: 'approved', colors: { primary: '#000002' } }]]);
+  cr.players = new Map();
+  await cr.apply([]);
+  assert.equal(roles.get('old').mentionable, true);
+  assert.equal(roles.get('new').mentionable, true);
 });

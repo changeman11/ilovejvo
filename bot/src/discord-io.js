@@ -186,7 +186,7 @@ export async function setupDiscord(client, config, log = console) {
   const roleIo = {
     async roles() {
       const all = await guild.roles.fetch();
-      return new Map(all.map((r) => [r.id, { name: r.name, color: r.colors?.primaryColor ?? r.color ?? 0, hoist: r.hoist }]));
+      return new Map(all.map((r) => [r.id, { name: r.name, color: r.colors?.primaryColor ?? r.color ?? 0, hoist: r.hoist, mentionable: r.mentionable }]));
     },
     // The server's boost features (ROLE_ICONS, ENHANCED_ROLE_COLORS...).
     async features() {
@@ -199,8 +199,8 @@ export async function setupDiscord(client, config, log = console) {
       await guild.roles.setPosition(role, Math.max(1, top.position - 1)).catch((err) => log.warn(`Couldn't move the ${name} role up: ${err.message}`));
       return role.id;
     },
-    async editRole(roleId, { name, color, color2, emoji, hoist, clearIcon }) {
-      await guild.roles.edit(roleId, { name, colors: { primaryColor: color, ...(color2 ? { secondaryColor: color2 } : {}) }, ...(emoji ? { unicodeEmoji: emoji } : {}), ...(clearIcon ? { icon: null, unicodeEmoji: null } : {}), hoist, reason: 'I<3JVO role changed' });
+    async editRole(roleId, { name, color, color2, emoji, hoist, clearIcon, mentionable }) {
+      await guild.roles.edit(roleId, { name, ...(mentionable !== undefined ? { mentionable } : {}), colors: { primaryColor: color, ...(color2 ? { secondaryColor: color2 } : {}) }, ...(emoji ? { unicodeEmoji: emoji } : {}), ...(clearIcon ? { icon: null, unicodeEmoji: null } : {}), hoist, reason: 'I<3JVO role changed' });
     },
     // Put these roles in this order (first = highest), as one block where the highest of them is now.
     async orderRoles(roleIds) {

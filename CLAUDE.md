@@ -171,7 +171,7 @@
     - **Live state:** `pickupMeta/live` (`Pickup.liveState()`), re-sent every 5 min as a heartbeat. The site shows "offline" after 12 min without one.
     - **Order:** sign-ups survive bot restarts (re-read from the collection). `SITE_QUEUE=0` turns the link off.
   - **Club roles (added 2026-10-24, `CLUB_ROLES=1`):**
-    - **What:** a cosmetic Discord role per approved non-mix club, named after the club, coloured `colors.primary`, and grouped in the member list (`CLUB_ROLES_GROUPED`).
+    - **What:** a cosmetic Discord role per approved non-mix club, named after the club, coloured `colors.primary`, grouped in the member list (`CLUB_ROLES_GROUPED`), and pingable by anyone (`mentionable`, 2026-12-17).
     - **Who:** given to players whose profile `discordId` matches a server member.
     - **Reading the site:** `teams` and `players` are read with no sign-in (`SiteReader`).
       - Every `CLUB_ROLES_MINUTES` (5) it reads only docs with `updatedAt` newer than the last read.

@@ -123,12 +123,18 @@ export class ClubRoles {
       }
     }
     for (const { roleId, name, color } of plan.update) {
-      if (await attempt(() => this.io.editRole(roleId, { name, color, hoist: this.config.clubRolesHoist }))) result.updated++;
+      if (await attempt(() => this.io.editRole(roleId, { name, color, hoist: this.config.clubRolesHoist, mentionable: true }))) result.updated++;
+    }
+    // Anyone can @ a club (2026-12-17): its role is pingable. Older roles are switched on once.
+    const updated = new Set(plan.update.map((u) => u.roleId));
+    for (const roleId of Object.values(roleMap)) {
+      const r = existing.get(roleId);
+      if (r && r.mentionable === false && !updated.has(roleId) && await attempt(() => this.io.editRole(roleId, { name: r.name, color: r.color, hoist: r.hoist, mentionable: true }))) result.updated++;
     }
     for (const teamId of plan.create) {
       const club = clubs.get(teamId);
       await attempt(async () => {
-        roleMap[teamId] = await this.io.createRole({ name: club.name, color: club.color, hoist: this.config.clubRolesHoist });
+        roleMap[teamId] = await this.io.createRole({ name: club.name, color: club.color, hoist: this.config.clubRolesHoist, mentionable: true });
         result.created++;
         // Everyone in a newly made club needs checking, even if their profile didn't change.
         for (const p of this.players.values()) if (p.teamId === teamId && p.discordId) ids.add(String(p.discordId));
