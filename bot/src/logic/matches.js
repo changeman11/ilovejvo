@@ -146,7 +146,9 @@ export function missedAgreement({ b, fixture, subs }) {
 }
 
 // A walkover: a forfeit, or a score where the losing side got nothing in every set (how players
-// report a team that didn't turn up). No screenshot is asked for (2026-12-27).
+// report a team that didn't turn up). The bot doesn't ping for a screenshot (2026-12-27), but a
+// real 10-0 10-0 still counts as a normal result: a screenshot posted in the thread is still
+// picked up and read, and the thread stays open for one like any other match.
 export function isWalkover(result) {
   if (!result) return false;
   if (result.forfeit) return true;
@@ -257,7 +259,7 @@ export function confirmProgress(result) {
 // A match whose score is in but which has no end-of-match screenshot anywhere (no vote has one,
 // none were copied from the thread yet) and whose stats aren't done: the bot looks in its thread.
 export function needsScreenshot(result, subs) {
-  if (!result || isWalkover(result)) return false;
+  if (!result || result.forfeit) return false;
   if (result.statsStatus === 'reviewed' || Object.keys(result.playerStats ?? {}).length) return false;
   // GIFs copied before 2026-10-25 (a reaction GIF taken for the screenshot) don't count: look again.
   const realShot = (p) => typeof p === 'string' && !/\.gif$/i.test(p);
@@ -378,7 +380,7 @@ export function statsNudgeDue({ result, subs, thread, now }) {
 
 // Should the thread stay open (so players can post a screenshot)? Up to 12 hours after the score.
 export function statsStillMissing({ result, subs, thread, now }) {
-  if (!result || isWalkover(result) || result.statsStatus !== 'pending' || Object.keys(result.playerStats ?? {}).length) return false;
+  if (!result || result.forfeit || result.statsStatus !== 'pending' || Object.keys(result.playerStats ?? {}).length) return false;
   if (now - (thread.doneAt ?? now) > 12 * 60 * MIN) return false;
   return Boolean(result.statsDraft?.error) || needsScreenshot(result, subs ?? []);
 }

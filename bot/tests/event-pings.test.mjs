@@ -85,7 +85,10 @@ test('missing stats nudges: every 15 minutes, at most 3; a new unreadable screen
   assert.equal(statsNudgeDue({ result, subs: [], thread: { doneAt: 0, nudges: 3, nudgedAt: 0 }, now: 200 * M }), null, 'then it stops');
   const walkover = { sets: [{ home: 10, away: 0 }, { home: 10, away: 0 }], statsStatus: 'pending', playerStats: {} };
   assert.equal(statsNudgeDue({ result: walkover, subs: [], thread: { doneAt: 0 }, now: 60 * M }), null, '10-0 10-0: no screenshot needed');
-  assert.equal(statsStillMissing({ result: walkover, subs: [], thread: { doneAt: 0 }, now: 60 * M }), false);
+  assert.equal(statsStillMissing({ result: walkover, subs: [], thread: { doneAt: 0 }, now: 60 * M }), true, 'a real 10-0 10-0 still waits for a screenshot, quietly');
+  const { needsScreenshot } = await import('../src/logic/matches.js');
+  assert.equal(needsScreenshot(walkover, []), true, 'still looks for one in the thread');
+  assert.equal(needsScreenshot({ ...walkover, forfeit: { teamId: 'x' } }, []), false, 'a recorded forfeit needs none');
   assert.match(statsNudgeText({ kind: 'noShot', n: 3, last: true }, { ids: [] }), /last reminder/);
   const unread = { ...result, statsDraft: { shot: 'a.png', error: 'no stats table found' } };
   assert.equal(statsNudgeDue({ result: unread, subs: [], thread: { doneAt: 0, nudges: 3, nudgedAt: M }, now: 2 * M }).kind, 'unread', 'new screenshot: straight away');
