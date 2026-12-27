@@ -9,6 +9,7 @@
 export function toValue(value, key = '') {
   if (value === null || value === undefined) return { nullValue: null };
   if (typeof value === 'boolean') return { booleanValue: value };
+  if (value instanceof Date) return { timestampValue: value.toISOString() };
   if (typeof value === 'number') {
     if (key.endsWith('At') && Number.isFinite(value)) return { timestampValue: new Date(value).toISOString() };
     return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };

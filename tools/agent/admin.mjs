@@ -15,7 +15,7 @@
 //   node tools/agent/admin.mjs update <doc path> '<json>' [--dry]   change only these top-level fields
 //   node tools/agent/admin.mjs set <doc path> '<json>' [--dry]      write the whole document
 //   node tools/agent/admin.mjs delete <doc path> [--dry]
-// A JSON argument can also be @file.json. Fields ending in "At" given as numbers are saved as times.
+// A JSON argument can also be @file.json. Numbers in "date" or "...At" fields are saved as times.
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -43,9 +43,20 @@ function client() {
   return new FirestoreRest({ ...LIVE, email: env.ADMIN_AGENT_EMAIL || EMAIL, password: env.ADMIN_AGENT_PASSWORD });
 }
 
+// Times: numbers in fields named "date" or ending in "At" are saved as Firestore times, and so is
+// { "$time": <ms or ISO text> } anywhere.
+const times = (v, key = '') => {
+  if (Array.isArray(v)) return v.map((x) => times(x));
+  if (v && typeof v === 'object') {
+    if ('$time' in v) return new Date(v.$time);
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, times(x, k)]));
+  }
+  if (key === 'date' && typeof v === 'number') return new Date(v);
+  return v;
+};
 const json = (arg) => {
   if (arg === undefined) throw new Error('Missing JSON argument');
-  return JSON.parse(arg.startsWith('@') ? readFileSync(arg.slice(1), 'utf8') : arg);
+  return times(JSON.parse(arg.startsWith('@') ? readFileSync(arg.slice(1), 'utf8') : arg));
 };
 const show = (v) => console.log(JSON.stringify(v, null, 2));
 const autoId = () => randomBytes(15).toString('base64url').replace(/[-_]/g, 'x').slice(0, 20);
