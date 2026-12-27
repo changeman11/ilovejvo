@@ -110,6 +110,12 @@ On the event's **Fixtures & results** tab:
 - **Open finals now** ends the break early (or opens the finals if the break is set to wait for an admin).
 - **Stuck matches** (disputed, one-sided or no votes for too long) are listed there and on the bell.
 
+## When players call staff
+Players press **🙋 Call staff** on a match card. The bot answers what it can; the rest comes to **#staff-desk** as one card per match, with links to its thread and result page.
+- **👀 I'm on it** tells the players someone's coming, and stops more pings.
+- **✅** closes it. A card nobody closes goes by itself after a day.
+- Staff are pinged at most once every 10 minutes per match.
+
 ## A club leaves mid-event
 Best: **Teams & rosters → 🏳️ Withdraw** next to the club (its manager can do the same in their Club hub). It stays in the tables, and its matches without a score become forfeits within 2 minutes. For one match only, a player of that team presses **🏳️ We forfeit** on the match card in #matches.
 
@@ -141,6 +147,11 @@ Players send fixes with **🛠 Fix this result**. If both teams send the same sc
 - Trophies, podiums and the Champions card update by themselves.
 - 🥇 award roles move to this event's stat leaders as soon as its stats are in.
 - **🤖 Bot → 🧹 Clear an event's threads** tidies its Discord match threads (this deletes them).
+
+## Recap cards, MVP vote and best predictor
+About 10 minutes after the event is over and its stats are in (90 minutes at most), the bot posts in #matches: a link to everyone's **🎴 recap card**, the **🔮 Best Predictor** (who gets the role), and a **community MVP** poll that runs for 24 hours. Nobody is pinged. The winner then shows on the event page. So publish stats first if you can.
+
+To run an event without predictions, untick **🔮 Predictions** under **Event page** in its Details.
 
 # Clubs and players
 ## Approve clubs and claims

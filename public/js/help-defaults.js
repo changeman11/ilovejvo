@@ -51,6 +51,22 @@ Please don't just stop turning up: the other teams wait for you.
 ## What is check-in?
 Some events ask every player on the roster, **subs included**, to **check in once** at the start (✋ on the event page or your match page). A match opens when enough players from both teams have checked in. If you can't, ask a staff member to check you in. The bot pings everyone in #matches when it's time, and again 10 minutes later if you still haven't.
 
+## Who do we play next?
+Type **/mymatch** anywhere on the JVO Discord. Only you see the answer: your next opponent, whether the match is ready (and what it's waiting for), its match thread, and your group table.
+
+## Something's gone wrong in our match. How do I get staff?
+Press **🙋 Call staff** on the match card in #matches and pick what's wrong. The bot answers straight away if it can (like what happens with a no-show). If you still need a person, it sends your message to the staff once, with the match attached, and tells you in the match thread when someone's on it.
+
+## How do predictions work?
+Press **🔮 Pick the champion** on an event's page. Anyone with a profile can play.
+- **Champion:** 5 points. Pick before the event starts.
+- **Matches:** 1 point each, 2 in the finals. Each one closes when that match opens. You can change a pick until then.
+- You can't pick your own club's matches, and forfeits don't count.
+- The best predictor gets the **🔮 Best Predictor** role on Discord until the next event. It's just for fun: no money.
+
+## What do I get after an event?
+A **🎴 recap card**: a picture with your record, best stat, MVPs and where you finished, to save or share. Open it from the bell or the event's page. The bot also posts a **community MVP vote** in #matches: everyone has 24 hours to vote. It's separate from the match MVPs, which come from stats.
+
 # Clubs
 ## How do I join a club?
 Open the club's page (Teams & players) and press **Request to join**, or accept an invite from a manager. Invites and answers show under the 🔔 bell. A squad can have up to **6 players** (for example 4 + 2 subs).
@@ -104,6 +120,7 @@ Each stat has a 🥇 1st, 🥈 2nd and 🥉 3rd place, worked out from the **las
 - **🎟️ Event Player:** you're in an upcoming or running event.
 - **Award roles:** your current 🥇 1st places.
 - **🏆 Pre-launch Champion:** you won an event before the game launched.
+- **🔮 Best Predictor:** you guessed the most results right at the last event.
 - **Event winner roles** (e.g. "🏆 TOURNAMENT 2 Champion"): some events give their winning team a role. Every player on that team gets it once the final is played, and keeps it. Tournaments use **🏆 1x Tournament Champion**, which goes up to 2x, 3x… with every title you win. Finalists who lose can get **🥈 1x Tournament Runner-up**, which counts up the same way.
 - **Divider roles (━ TEAM ━ / ━ AWARDS ━):** just split your roles into sections on your profile.
 - **Staff:** the JVO team, who are also admins on the site.
@@ -193,6 +210,7 @@ At JVO everyone is one of these. You can be more than one, like a manager who's 
 - **Captain:** given automatically to every club's manager.
 - **🎟️ Event Player:** given automatically while you're in an upcoming or running event (your club signed up, you're on its roster as a sub, or you signed up solo). It comes off after the event. Staff use it to ping everyone playing.
 - **Award roles (like "Point Machine 👑"):** the leader of each stat at the last event with stats (2nd and 3rd are shown on the site). They move by themselves when the next event's stats come in. They don't change your name colour.
+- **🔮 Best Predictor:** given after each event to whoever scored the most prediction points (shared if it's level). It moves on after the next event.
 - **Staff:** given by the server owners. Anyone with it is automatically an admin on the site.
 - Your Discord account must be linked (sign in to the site with Discord) for any of this to work.
 
@@ -204,13 +222,15 @@ At JVO everyone is one of these. You can be more than one, like a manager who's 
 
 ## During an event
 - **Check in** once at the start if the event asks (✋ on the event page).
-- Watch for "● on now" on your matches, and the Discord match thread.
+- Watch for "● on now" on your matches, and the Discord match thread. **/mymatch** on Discord tells you what's next.
+- Stuck? Press **🙋 Call staff** on the match card.
 - After each match, vote the set scores and add the **end-of-match screenshot**.
 - No club moves while the event is on.
 
 ## After an event
 - Check your match pages. If a score or stat is wrong, use **🛠 Fix this result**.
 - Your stats, awards and the event's trophies update by themselves.
+- Get your **🎴 recap card** from the event page, and vote for the **community MVP** in #matches.
 
 # Managers (captains)
 ## Before an event
@@ -222,7 +242,7 @@ At JVO everyone is one of these. You can be more than one, like a manager who's 
 ## During an event
 - Make sure enough of your players check in so your matches can open.
 - After each match, vote the score, or tap **✓ Confirm this score** on the other team's vote.
-- If something goes wrong (a no-show, a dispute, a disconnect), tell the staff in the match thread.
+- If something goes wrong (a no-show, a dispute, a disconnect), press **🙋 Call staff** on the match card.
 
 ## After an event
 - Check your club's results on **My matches** (/matches) and send fixes for anything wrong.
@@ -236,6 +256,7 @@ At JVO everyone is one of these. You can be more than one, like a manager who's 
 
 ## During an event
 - Watch the admin **Fixtures & results** tab for stuck matches, disputes and check-ins.
+- **🙋 Call staff** cards in #staff-desk: press **👀 I'm on it**, then **✅** once it's sorted.
 - Check players in if they can't, pause, open matches early or open finals.
 - Enter or correct results when teams can't.
 

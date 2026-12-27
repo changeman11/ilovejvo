@@ -348,6 +348,13 @@ export async function loadPickupRank(discordId) {
 export const loadPickupGames = (count = 15) =>
   watch(`pickupGames:latest:${count}`, false, query(collection(db, 'pickupGames'), orderBy('createdAt', 'desc'), limit(count)), (snap) => snap.docs.map(asObj));
 
+// Predictions for one event (rules/predictions.js): one doc per player. Read only by the pages that
+// show them, not with every event.
+export const loadPredictions = (eventId) => getAll(`events/${eventId}/predictions`).catch(() => []);
+export const loadMyPrediction = (eventId, playerId) => getOne(`events/${eventId}/predictions/${playerId}`).catch(() => null);
+// Voted for / worked out by the bot after each event: { eventId: { mvp, votes, total, predictors, points } }.
+export const loadEventAwards = () => getOne('pickupMeta/eventAwards').then((d) => d ?? {}).catch(() => ({}));
+
 // The Discord match thread for one match (bot/src/matches.js), or null.
 export const loadMatchThread = (eventId, fixtureId) => getOne(`matchThreads/${eventId}__${fixtureId}`).catch(() => null);
 

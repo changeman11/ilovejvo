@@ -2039,3 +2039,51 @@ body.admin-mode .save-bar, body.admin-mode.has-reel .save-bar { bottom: calc(var
 .adm-maint { margin-top: 20px; }
 .adm-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: var(--tint-coral); }
 .ru-ready { margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: var(--tint-teal, #d2f5ee); color: var(--ink); font-size: 11px; font-weight: 800; }
+
+/* ---------- Predictions, rivalries, recap cards (2026-12-28) ---------- */
+.pick-row { padding: 12px 14px; border-top: 1px solid var(--line); }
+.pick-row:first-child, section.picks .pick-row { border-top: 0; }
+section.picks .pick-row { padding: 0; }
+.picks > .form-error { margin: 8px 14px; }
+.pick-label { display: block; margin-bottom: 6px; text-decoration: none; }
+.pick-label:hover { text-decoration: underline; }
+.pick-pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+.pick-pair > i, .pick-done > i { font-style: normal; color: var(--muted); font-weight: 700; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pick-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 46px; padding: 6px 12px; cursor: pointer;
+  border: var(--outline); border-radius: 12px; background: var(--surface-2); color: var(--ink); font: 700 14px/1.2 var(--font-body); text-align: left;
+}
+.pick-btn span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pick-btn .dot { flex: none; }
+.pick-btn:hover { background: var(--tint-blue); }
+.pick-btn.on { background: var(--blue); color: #fff; }
+.pick-btn:disabled { opacity: 0.6; cursor: default; }
+.pick-done { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; }
+.pick-out { flex-basis: 100%; font-size: 14px; }
+.pick-split { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; }
+.pick-split i { flex: 1; display: flex; height: 12px; overflow: hidden; border: 2px solid var(--ink); border-radius: 999px; }
+.pick-split u { display: block; }
+.pick-split u + u { border-left: 2px solid var(--ink); }
+.pick-split small { color: var(--muted); }
+.pick-score { margin: 10px 0 0; font-weight: 700; }
+.pick-score b { font: 400 30px var(--font-num); color: var(--blue); }
+.champ-split { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; }
+.champ-split li { display: grid; grid-template-columns: minmax(0, 11em) 1fr 2em; gap: 10px; align-items: center; font-size: 14px; }
+.champ-split i { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.champ-split u { display: block; height: 100%; background: var(--sky); }
+.champ-split li.mine u { background: var(--blue); }
+.champ-split .num { text-align: right; font-weight: 700; }
+tr.me-row td { background: var(--tint-yellow); }
+.event-extras p { margin: 0 0 8px; }
+.riv-line { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 10px; font-size: 19px; text-align: center; }
+.riv-sets { text-align: center; margin: -8px 0 10px; }
+.riv-list { list-style: none; margin: 0; padding: 0; }
+.riv-list a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 2px; border-top: 1px solid var(--line); text-decoration: none; }
+.riv-list a:hover b { text-decoration: underline; }
+.riv-list b { white-space: nowrap; }
+.riv-list span { text-align: right; }
+.recap-page { max-width: 520px; margin: 0 auto; }
+.recap-view { text-align: center; }
+.recap-view canvas { display: block; width: 100%; height: auto; border: var(--outline); border-radius: 18px; box-shadow: var(--pop); background: var(--tint-sky); }
+.recap-actions { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }

@@ -7,7 +7,7 @@ import { esc } from '../views.js';
 
 const MIN = 60000;
 // Events that started before this feature existed are left alone.
-export const FROM = Date.UTC(2026, 11, 28);
+export const FROM = Date.UTC(2026, 11, 27, 13);
 export const PREDICTOR_ROLE = '🔮 Best Predictor';
 export const SETTLE_MIN = 10; // after the last score, in case it's corrected
 export const STATS_WAIT_MIN = 90; // the vote waits this long for the last stats

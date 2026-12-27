@@ -1,7 +1,10 @@
 // Public pages: Home, the Events list and one event's page.
 // Only published events (and their fixtures/results) ever reach these.
 
-import { loadAllBundles, loadPublicEvents, loadEventBundle, loadPlayers, isApprovedTeam } from '../data.js';
+import { predictionsOn, championOpen } from '../rules/predictions.js';
+import { recapReady } from '../rules/recap.js';
+import { isPreLaunch } from '../rules/eras.js';
+import { loadEventAwards, loadAllBundles, loadPublicEvents, loadEventBundle, loadPlayers, isApprovedTeam } from '../data.js';
 import { homeProfilePrompt, profileState } from './discord-cta.js';
 import { menuCards } from '../menu.js';
 import { inAClub } from '../shell.js';
@@ -291,6 +294,24 @@ function elimSubtitle(b, html = '') {
   return `${kind === 'double' ? 'Double elimination' : 'Single elimination'} · ${b.teams.length} teams`;
 }
 
+// Predictions, recap cards and what players voted (after the event), in one strip.
+async function extrasHtml(b) {
+  const e = b.event;
+  const now = Date.now();
+  const over = !isPreLaunch(e) && recapReady(b, now);
+  const award = over ? (await loadEventAwards())[e.id] ?? {} : {};
+  const names = (ids) => ids.map((id) => playerLink(b.playersById[id], id)).join(' and ');
+  const lines = [
+    award.mvp?.length ? `<p>🎖️ <b>Community MVP:</b> ${names(award.mvp)} <span class="muted small">${award.votes} of ${award.total} votes</span></p>` : '',
+    award.predictors?.length ? `<p>🔮 <b>Best predictor:</b> ${names(award.predictors)} <span class="muted small">${award.points} points</span></p>` : '',
+  ].join('');
+  const links = [
+    over ? `<a class="btn btn-primary" href="${urls.recap(e.id)}" data-link>🎴 Recap cards</a>` : '',
+    predictionsOn(e) ? `<a class="btn${over ? '' : ' btn-primary'}" href="${urls.predict(e.id)}" data-link>🔮 ${over ? 'Predictions' : championOpen(e, now) ? 'Pick the champion' : 'Predict the matches'}</a>` : '',
+  ].join('');
+  return lines || links ? `<section class="panel event-extras">${lines}<div class="event-links">${links}</div></section>` : '';
+}
+
 export const eventPage = {
   title: 'Event',
   loading: () => skeleton([180, 320]),
@@ -328,6 +349,7 @@ export const eventPage = {
     const e = b.event;
     const signups = await signupBox(b);
     const checkins = await checkinPanel(b);
+    const extras = await extrasHtml(b);
     const items = [...b.fixtures].sort((x, y) => (x.scheduledAt ?? Infinity) - (y.scheduledAt ?? Infinity) || stageOrder(x, y)).map((f) => ({ b, f }));
     const stats = careerStats([b]);
     const signup = safeUrl(e.signupUrl);
@@ -377,8 +399,10 @@ export const eventPage = {
               ${stream ? `<a class="btn" href="${esc(stream)}" target="_blank" rel="noopener">▶ ${isUpcoming(e) ? 'Watch live' : 'Watch back'}</a>` : ''}
             </div>` : ''}
           </section>
+          ${recapReady(b) ? extras : ''}
           ${signups}
           ${checkins}
+          ${recapReady(b) ? '' : extras}
           ${eventRulesHtml(e, { teams: b.plan.teamIds.length })}
 
           ${groupStage}

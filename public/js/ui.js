@@ -33,6 +33,8 @@ export const fmtTime = (ms) => (ms ? timeFmt.format(ms) : '');
 export const urls = {
   event: (id) => `/event/${encodeURIComponent(id)}`,
   match: (eventId, fixtureId) => `/match/${encodeURIComponent(eventId)}/${encodeURIComponent(fixtureId)}`,
+  predict: (eventId) => `/predict/${encodeURIComponent(eventId)}`,
+  recap: (eventId, playerId = '') => `/recap/${encodeURIComponent(eventId)}${playerId ? `/${encodeURIComponent(playerId)}` : ''}`,
   player: (id) => `/player/${encodeURIComponent(id)}`,
   team: (id) => `/team/${encodeURIComponent(id)}`,
   adminEvent: (id, tab = '') => `/admin/event/${encodeURIComponent(id)}${tab ? `?tab=${tab}` : ''}`,

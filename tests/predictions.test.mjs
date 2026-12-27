@@ -19,7 +19,7 @@ function night(changes = {}) {
   return {
     event, season: seasonOf(event), teams: ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase() })),
     fixtures: [f('m1', 'a', 'b', 1), f('m2', 'b', 'c', 2), f('m3', 'c', 'a', 3), ...(changes.final ? [f('finals-final', 'a', 'b', 100005, { stage: 'playoffs', bestOf: 3 })] : [])],
-    results: changes.results ?? {}, submissions: changes.submissions ?? [], checkins: [], rosters: {},
+    results: changes.results ?? {}, submissions: changes.submissions ?? [], checkins: [{ playerId: 'pa', teamId: 'a' }, { playerId: 'pb', teamId: 'b' }], rosters: {},
     playersById: { pa: { teamId: 'a' }, pb: { teamId: 'b' }, fan: { teamId: null }, fan2: { teamId: null } },
   };
 }
@@ -36,6 +36,8 @@ test('picks: champion until the start, matches until they open, never your own t
   b.results.m1 = { sets: home, enteredAt: T0 + 15 * MIN };
   assert.equal(matchOpenForPicks(b, b.fixtures[1], T0 + 16 * MIN), false);
   assert.equal(pickOutcome(b, b.fixtures[0], { teamId: 'a', at: T0 - MIN }, 'pa'), 'void', 'own team');
+  b.playersById.fan.teamId = 'a';
+  assert.equal(pickOutcome(b, b.fixtures[0], { teamId: 'a', at: T0 - MIN }, 'fan'), 'right', 'joining a club later changes nothing');
 });
 
 test('points: 1 a match, 2 a knockout match, 5 for the champion; late picks and forfeits count for nothing', () => {

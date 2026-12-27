@@ -16,7 +16,9 @@ import { isPreLaunch } from './eras.js';
 export const POINTS = { match: 1, knockout: 2, champion: 5 };
 const GRACE = 60 * 1000;
 
-export const predictionsOn = (event) => event?.published !== false && event?.predictions !== false && event?.status !== 'cancelled' && !isPreLaunch(event);
+const SINCE = Date.UTC(2026, 11, 27, 13); // midnight 28 Dec in Sydney: events before predictions existed have none
+
+export const predictionsOn = (event) => !(event?.date && event.date < SINCE) && event?.published !== false && event?.predictions !== false && event?.status !== 'cancelled' && !isPreLaunch(event);
 
 export function championOpen(event, now) {
   if (!predictionsOn(event) || event.status !== 'upcoming') return false;
@@ -51,10 +53,14 @@ function winnerId(b, f) {
 
 export const matchPoints = (f) => (f.stage === 'playoffs' ? POINTS.knockout : POINTS.match);
 
+// Were they in one of this match's teams at this event? (Their club today doesn't matter: they may
+// have moved since. firestore.rules refuses picks on your own club's matches when they're made.)
+const playedIn = (b, f, playerId) => playsIn({ ...b, playersById: {} }, f, playerId);
+
 // One pick's outcome: 'right' | 'wrong' | 'void' (forfeit, too late, own team) | 'open' (no result yet)
 export function pickOutcome(b, f, pick, playerId) {
   const opened = openedAt(b, f);
-  if (playsIn(b, f, playerId) || (opened && (pick.at ?? 0) > opened + GRACE && (b.results?.[f.id] || (b.submissions ?? []).some((s) => s.fixtureId === f.id)))) return 'void';
+  if (playedIn(b, f, playerId) || (opened && (pick.at ?? 0) > opened + GRACE && (b.results?.[f.id] || (b.submissions ?? []).some((s) => s.fixtureId === f.id)))) return 'void';
   if (!b.results?.[f.id]) return 'open';
   const won = winnerId(b, f);
   if (!won) return 'void';

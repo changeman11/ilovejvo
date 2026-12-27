@@ -1,13 +1,15 @@
 // Match page: score, sets, MVP, box scores, VOD and screenshots.
 
 import { matchMvp } from '../rules/results.js';
-import { loadEventBundle, loadMatchThread, NotFoundError } from '../data.js';
+import { loadEventBundle, loadAllBundles, loadMatchThread, NotFoundError } from '../data.js';
 import { esc, skeleton, notice, safeUrl, fmtDay, fmtTime, teamDot, teamLink, playerLink, urls } from '../ui.js';
 import { formatFor } from '../rules/season.js';
 import { resultOf, statHeads, statCells } from './parts.js';
 import { votesSummary, reportBlock, mountReport } from './report.js';
 import { readyPanel, mountReady } from './ready-up.js';
 import { fixPanel, mountFix } from './fix-result.js';
+import { matchPickPanel, mountPicks } from './predict.js';
+import { rivalry, rivalryLine } from '../rules/rivalry.js';
 import { matchState } from '../rules/flow.js';
 import { mediaUrl } from '../media.js';
 import { currentAdmin } from '../auth.js';
@@ -34,6 +36,23 @@ function boxScore(b, teamId, result) {
         <tbody>${lines.map(([pid, line]) => `<tr><td class="first">${playerLink(b.playersById[pid], pid)}${result.mvpPlayerId === pid ? '<span class="badge">MVP</span>' : ''}</td>${statCells(line, defs)}</tr>`).join('')}</tbody>
         <tfoot><tr><td class="first">Team</td>${statCells(totals, defs)}</tr></tfoot>
       </table></div></div>
+    </section>`;
+}
+
+// The two clubs' past meetings, from every event (rules/rivalry.js). A played match shows how things
+// stood before it.
+async function rivalryPanel(b, f, result, home, away) {
+  if (!home || !away || home.mix || away.mix) return '';
+  const all = await loadAllBundles().catch(() => []);
+  const r = rivalry(all, home.id, away.id, { skip: `${b.event.id}/${f.id}`, before: result?.enteredAt ?? Infinity });
+  if (!r.meetings.length) return '';
+  const short = (id) => esc((id === home.id ? home : away).shortName ?? '?');
+  return `
+    <section class="panel rivalry">
+      <div class="section-head"><h2>⚔️ Head to head</h2><span class="muted small">${result ? 'Before this match' : `${r.meetings.length} past meeting${r.meetings.length === 1 ? '' : 's'}`}</span></div>
+      <p class="riv-line">${teamDot(home)}<b>${esc(rivalryLine(r, home.name, away.name))}</b>${teamDot(away)}</p>
+      ${r.meetings.length > 1 ? `<p class="muted small riv-sets">Sets: ${short(home.id)} ${r.setsA}–${r.setsB} ${short(away.id)}</p>` : ''}
+      <ul class="riv-list">${r.meetings.slice(0, 5).map((m) => `<li><a href="${urls.match(m.eventId, m.fixtureId)}" data-link><b class="num">${short(home.id)} ${m.aSets}–${m.bSets} ${short(away.id)}</b><span class="muted small">${esc(m.title)}${m.at ? ` · ${esc(fmtDay(m.at))}` : ''}</span></a></li>`).join('')}</ul>
     </section>`;
 }
 
@@ -98,6 +117,8 @@ export async function render({ eventId, fixtureId }) {
   const threadLink = threadUrl || adminLink
     ? `<p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${adminLink}${threadUrl ? `<a class="btn btn-sm" href="${esc(threadUrl)}" target="_blank" rel="noopener">💬 Match thread on Discord</a>` : ''}</p>` : '';
 
+  const [picks, rivals] = await Promise.all([matchPickPanel(b, f), rivalryPanel(b, f, result, home, away)]);
+
   return {
     title: `${home?.shortName ?? 'TBC'} v ${away?.shortName ?? 'TBC'}`,
     html: `
@@ -115,7 +136,10 @@ export async function render({ eventId, fixtureId }) {
           ${confirmed}
           ${threadLink}
         </section>
+        ${played ? '' : picks}
         ${body}
+        ${played ? picks : ''}
+        ${rivals}
       </div>`,
   };
 }
@@ -124,4 +148,5 @@ export function mount(el) {
   mountReport(el);
   mountReady(el);
   mountFix(el);
+  mountPicks(el);
 }

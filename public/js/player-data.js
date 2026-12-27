@@ -348,6 +348,16 @@ export async function pickupWithdraw(discordId) {
 
 // ---------- Check-in (rules/flow.js): once per event, on the event or a match page ----------
 // Saved as events/{e}/checkins/{playerId}; the rules check it's your own player and club.
+// A prediction (rules/predictions.js). what: 'champion' or a fixture id. One pick per save: the rules
+// check that pick's own deadline.
+export async function savePick({ uid, eventId, playerId, what, teamId }) {
+  const pick = { teamId, at: serverTimestamp() };
+  await setDoc(doc(db, `events/${eventId}/predictions/${playerId}`), {
+    playerId, uid, last: what, updatedAt: serverTimestamp(),
+    ...(what === 'champion' ? { champion: pick } : { picks: { [what]: pick } }),
+  }, { merge: true });
+}
+
 export async function checkIn({ uid, eventId, player }) {
   await setDoc(doc(db, `events/${eventId}/checkins/${player.id}`), {
     playerId: player.id, teamId: player.teamId ?? '', uid, at: serverTimestamp(),

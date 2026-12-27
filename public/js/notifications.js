@@ -7,7 +7,11 @@
 // Admins can clear to-dos (one, or all) on this device; a cleared one comes back only if it changes.
 
 import { currentUser, currentAdmin } from './auth.js';
-import { loadMe, isApprovedTeam, loadAllBundles, loadRequests, loadCharacters } from './data.js';
+import { loadMe, isApprovedTeam, loadAllBundles, loadRequests, loadCharacters, loadMyPrediction } from './data.js';
+import { championOpen } from './rules/predictions.js';
+import { recapReady, recapPlayers } from './rules/recap.js';
+import { isPreLaunch } from './rules/eras.js';
+import { startAt } from './rules/flow.js';
 import { tallyVotes } from './rules/votes.js';
 import { fixPending, fixesToAgree } from './rules/corrections.js';
 import { flowOf, matchState, eventPhase } from './rules/flow.js';
@@ -79,6 +83,26 @@ function eventReminders(bundles, me, now) {
   return out;
 }
 
+// Pick a champion (the last two days before the start, until you have), and your recap card (a week
+// after the event).
+async function extraReminders(bundles, me, now) {
+  const out = [];
+  for (const b of bundles) {
+    const e = b.event;
+    const title = `<b>${esc(e.title)}</b>`;
+    const start = startAt(e);
+    if (!start || isPreLaunch(e)) continue;
+    if (start - now < 2 * DAY && b.teams.length > 1 && championOpen(e, now) && !(await loadMyPrediction(e.id, me.player.id))?.champion) {
+      out.push({ id: `ev-predict-${e.id}`, at: start - 2 * DAY, noDate: true, icon: '🔮', text: `Who wins ${title}? Pick your champion before it starts`, href: urls.predict(e.id) });
+    }
+    if (now > start && now - start < 7 * DAY && recapReady(b, now) && recapPlayers(b).has(me.player.id)) {
+      const last = Math.max(start, ...Object.values(b.results).map((r) => r.enteredAt ?? 0));
+      out.push({ id: `ev-recap-${e.id}`, at: last, icon: '🎴', text: `Your recap card for ${title} is ready`, href: urls.recap(e.id, me.player.id) });
+    }
+  }
+  return out;
+}
+
 // [{ id, at, text (HTML), href }] newest first.
 async function gather(uid) {
   const me = await loadMe(uid);
@@ -103,7 +127,7 @@ async function gather(uid) {
     }
   }
   const bundles = await loadAllBundles().catch(() => []);
-  items.push(...eventReminders(bundles, me, now));
+  items.push(...eventReminders(bundles, me, now), ...await extraReminders(bundles, me, now));
   if (isApprovedTeam(me.team)) {
     // Only matches open now (rules/flow.js): ready-ups first, then results to report.
     const askedCheckin = new Set();

@@ -6,6 +6,7 @@ import { esc, fmtDay, fmtTime } from '../ui.js';
 import { zoneLabel, eventSubs } from '../rules/events.js';
 import { groupCount, isAutoGroups } from '../rules/autofix.js';
 import { flowOf } from '../rules/flow.js';
+import { predictionsOn, POINTS } from '../rules/predictions.js';
 import { DEFAULT_FORMAT, DEFAULT_STANDINGS, SQUAD_MAX } from '../rules/defaults.js';
 
 const KO = { final: { n: 2, rounds: 'a final' }, semis: { n: 4, rounds: 'semi-finals, then a final' }, quarters: { n: 8, rounds: 'quarter-finals, semi-finals, then a final' } };
@@ -69,6 +70,12 @@ export function eventRulesSections(e, { teams = 0 } = {}) {
     flow?.auto && flow.readyUp ? '<b>No-shows:</b> a team without enough players checked in 15 minutes after its match could start forfeits it (5 minutes for later matches). One player short can still play.' : null,
     'Admins can correct any result. Every admin change is recorded in an audit log that can’t be edited.',
   ]]);
+  if (predictionsOn(e)) {
+    sections.push(['Predictions', [
+      `Anyone with a profile can guess who wins: ${POINTS.match} point a match, ${POINTS.knockout} in the knockout, ${POINTS.champion} for the champion. Just for fun.`,
+      'Pick the champion before the event starts, and each match before it opens. You can’t pick your own club’s matches, and forfeits don’t count.',
+    ]]);
+  }
   if (e.showTable || groups > 1) {
     sections.push(['Table', [
       `Points: 2–0 win = ${mp['2-0']}, 2–1 win = ${mp['2-1']}, 1–2 loss = ${mp['1-2']}, 0–2 loss = ${mp['0-2']}.`,

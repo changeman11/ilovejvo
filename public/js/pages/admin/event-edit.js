@@ -131,6 +131,7 @@ function detailsHtml(e) {
         <p class="muted small adm-note">${isTallyEvent(e) ? 'Each winner gets <b>🏆 1x Tournament Champion</b>, or goes up to 2x, 3x… if they’ve won count-up events before.' : winnerRoleName(e) ? `Winners get <b>${esc(winnerRoleName(e))}</b> on Discord when the final is played (or the table is finished). They keep it.` : 'Every player on the winning team gets the role on Discord when the event is decided, and keeps it.'}</p>`)}
       ${sec('page', '📣', 'Event page', `
         ${tick('showTable', e.showTable, 'Show a table', 'Wins, sets and points on the event page.')}
+        ${tick('predictions', e.predictions !== false, '🔮 Predictions', 'Anyone can guess the winners. Best predictor gets a role.')}
         ${isTournament ? `
         <label class="field"><span>Format note</span><input type="text" name="formatNote" maxlength="120" value="${esc(e.formatNote ?? '')}" placeholder="e.g. Round robin, then a best-of-5 final"></label>
         <label class="field"><span>Prize</span><input type="text" name="prize" maxlength="120" value="${esc(e.prize ?? '')}"></label>` : ''}
@@ -184,6 +185,7 @@ function readDetails(form) {
     formatNote: type === 'tournament' ? val('formatNote').trim() || null : null,
     prize: type === 'tournament' ? val('prize').trim() || null : null,
     showTable: form.querySelector('[name=showTable]').checked,
+    predictions: form.querySelector('[name=predictions]')?.checked ?? true,
     runnerUpRole: form.querySelector('[name=runnerUpRole]').checked,
     winnerRole: (() => { const preset = val('winnerPreset') || 'off'; return preset === 'off' ? null : { preset, ...(preset === 'custom' ? { name: val('winnerName').trim().slice(0, 100) } : {}) }; })(),
     autoFixtures: val('autoFixtures') || 'off',

@@ -37,6 +37,8 @@ import * as pickup from './pages/pickup.js';
 import * as helpEdit from './pages/admin/help-edit.js';
 import * as adminGuide from './pages/admin/guide.js';
 import * as charactersAdmin from './pages/admin/characters.js';
+import * as predict from './pages/predict.js';
+import * as recap from './pages/recap.js';
 import * as myMatches from './pages/my-matches.js';
 import * as botAdmin from './pages/admin/bot.js';
 import { setNav } from './nav.js';
@@ -54,6 +56,9 @@ const routes = [
   { path: '/events', page: events.eventsList, section: '/events', up: toMenu, tabbed: true },
   { path: '/event/:eventId', page: events.eventPage, section: '/events', up: () => ({ href: '/events', label: 'events' }) },
   { path: '/match/:eventId/:fixtureId', page: match, section: '/fixtures', up: (p) => ({ href: urls.event(p.eventId), label: 'the event' }) },
+  { path: '/predict/:eventId', page: predict, section: '/events', up: (p) => ({ href: urls.event(p.eventId), label: 'the event' }) },
+  { path: '/recap/:eventId', page: recap, section: '/events', up: (p) => ({ href: urls.event(p.eventId), label: 'the event' }) },
+  { path: '/recap/:eventId/:playerId', page: recap, section: '/events', up: (p) => ({ href: urls.event(p.eventId), label: 'the event' }) },
   { path: '/player/:playerId', page: player, section: '/stats', up: () => ({ href: '/stats', label: 'stats' }) },
   { path: '/teams', page: teamsList, section: '/teams', up: toMenu, tabbed: true },
   { path: '/team/:teamId', page: team, section: '/teams', up: () => ({ href: '/teams', label: 'teams' }) },
