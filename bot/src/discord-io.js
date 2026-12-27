@@ -346,11 +346,15 @@ export async function setupDiscord(client, config, log = console) {
   // posts in the channel itself.
   let matchIo = null;
   if (config.matchThreads) {
+    // With the #matches forum there, the old text channel isn't made again (it used to be made and
+    // deleted on every start). An existing one is still used until its last thread closes.
+    const channelsNow = config.matchForum ? await guild.channels.fetch().catch(() => guild.channels.cache) : null;
+    const hasForum = Boolean(channelsNow?.some((c) => c?.type === ChannelType.GuildForum && (c.name === 'matches' || c.id === config.matchForumId)));
     let channel = config.matchChannelId ? await guild.channels.fetch(config.matchChannelId).catch(() => null) : null;
     if (config.matchChannelId && !channel?.isTextBased()) log.warn(`⚠️  MATCH_CHANNEL_ID (${config.matchChannelId}) isn't a text channel; making #match-threads.`);
     if (!channel?.isTextBased() || channel.type !== ChannelType.GuildText) {
       channel = guild.channels.cache.find((c) => c.type === ChannelType.GuildText && c.name === 'match-threads')
-        ?? await guild.channels.create({
+        ?? (hasForum ? null : await guild.channels.create({
           name: 'match-threads',
           type: ChannelType.GuildText,
           parent: category?.id,
@@ -360,9 +364,9 @@ export async function setupDiscord(client, config, log = console) {
             { id: me.id, type: OverwriteType.Member, allow: [P.ViewChannel, P.SendMessages, P.SendMessagesInThreads, P.EmbedLinks, P.AttachFiles, P.ReadMessageHistory, P.CreatePublicThreads, P.ManageThreads, P.MentionEveryone] },
           ],
           reason: 'I<3JVO match threads',
-        });
+        }));
     }
-    check(channel, ['ViewChannel', 'SendMessages', 'SendMessagesInThreads', 'CreatePublicThreads', 'ManageThreads', 'EmbedLinks', 'AttachFiles'], `#${channel.name}`);
+    if (channel) check(channel, ['ViewChannel', 'SendMessages', 'SendMessagesInThreads', 'CreatePublicThreads', 'ManageThreads', 'EmbedLinks', 'AttachFiles'], `#${channel.name}`);
     // Since 2026-11-21 new matches are posts in a forum channel (#matches, next to the old
     // #match-threads), each with a status tag; MATCH_FORUM=0 keeps plain threads. Threads already
     // started in the old channel carry on there (everything else goes by thread id).
@@ -378,7 +382,7 @@ export async function setupDiscord(client, config, log = console) {
           forum = await guild.channels.create({
             name: 'matches',
             type: ChannelType.GuildForum,
-            parent: channel.parentId ?? category?.id,
+            parent: channel?.parentId ?? category?.id,
             topic: 'One post per I<3JVO match: report the score with the buttons and post your end-of-match screenshot. Each event has a 📢 post for check-in and reminders.',
             availableTags: TAGS.map(tagDef),
             permissionOverwrites: [
@@ -387,15 +391,16 @@ export async function setupDiscord(client, config, log = console) {
             ],
             reason: 'I<3JVO match posts',
           });
-          if (channel.position != null) await forum.setPosition(channel.position).catch(() => {});
+          if (channel?.position != null) await forum.setPosition(channel.position).catch(() => {});
           log.info?.(`Made the #matches forum (id ${forum.id}).`);
         }
         const missing = TAGS.filter(([, name]) => !forum.availableTags.some((t) => t.name === name));
         if (missing.length) await forum.setAvailableTags([...forum.availableTags, ...missing.map(tagDef)]);
         check(forum, ['ViewChannel', 'SendMessages', 'SendMessagesInThreads', 'ManageThreads', 'EmbedLinks', 'AttachFiles'], `#${forum.name}`);
       } catch (err) {
-        log.warn(`Could not set up the #matches forum (${err.message}); match threads stay in #${channel.name}.`);
-        forum = null;
+        log.warn(`Could not set up the #matches forum (${err.message})${channel ? `; match threads stay in #${channel.name}` : ''}.`);
+        if (channel) forum = null;
+        else if (!forum) throw err;
       }
     }
     const tagId = (key) => { const name = TAGS.find(([k]) => k === key)?.[1]; return forum?.availableTags.find((t) => t.name === name)?.id ?? null; };
@@ -465,9 +470,9 @@ export async function setupDiscord(client, config, log = console) {
             .map((a) => ({ url: a.url, name: a.name, contentType: a.contentType, width: a.width ?? null, height: a.height ?? null, authorId: msg.author.id, messageId: msg.id })));
       },
       // The old #match-threads text channel, once the forum has taken over (owner asked, 2026-11-21).
-      oldChannelId: forum ? channel.id : null,
+      oldChannelId: forum && channel ? channel.id : null,
       async deleteOldChannel() {
-        if (!forum || channel.type !== ChannelType.GuildText) return false;
+        if (!forum || channel?.type !== ChannelType.GuildText) return false;
         await channel.delete('Match threads moved to the #matches forum');
         return true;
       },
