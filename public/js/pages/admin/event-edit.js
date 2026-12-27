@@ -16,7 +16,7 @@ import { zoneLabel } from '../../rules/events.js';
 import { ELIM_PREFIXES, nextLabel, elimRound } from '../../rules/bracket-labels.js';
 import { fillElimination, pendingRound } from '../../rules/elim-fill.js';
 import { saveElimByes, saveBracketView } from '../../admin-data.js';
-import { saveEvent, saveFlow, deleteEvent, saveRoster, saveFixture, deleteFixture, saveSchedule, removeEntry, clearFixtures, makeMixTeams, breakUpMixTeam } from '../../admin-data.js';
+import { saveEvent, saveFlow, deleteEvent, saveRoster, saveFixture, deleteFixture, saveSchedule, removeEntry, withdrawEntry, clearFixtures, makeMixTeams, breakUpMixTeam } from '../../admin-data.js';
 import { navigate, refresh } from '../../nav.js';
 import { esc, skeleton, fmtDay, fmtTime, teamDot, urls } from '../../ui.js';
 import { resultOf, stageOrder } from '../parts.js';
@@ -313,7 +313,9 @@ function teamsHtml() {
         ${[...signedUp.values()].map((x) => {
           const t = people.teams.find((tt) => tt.id === x.teamId);
           return `<div class="row"><span class="row-main"><b><span class="team">${teamDot(t)}${esc(t?.name ?? x.teamId)}</span></b><span class="muted small">${x.createdAt ? `${fmtDay(x.createdAt)} ${fmtTime(x.createdAt)}` : ''}</span></span>
-            <span class="row-side"><button type="button" class="btn btn-sm btn-danger" data-act="remove-entry" data-id="${esc(x.id)}">Remove</button></span></div>`;
+            <span class="row-side">${x.withdrawnAt ? '<span class="small">🏳️ Withdrawn</span>' : b.event.fixturesLockedAt
+              ? `<button type="button" class="btn btn-sm btn-danger" data-act="withdraw-entry" data-id="${esc(x.id)}" title="Its matches without a score become forfeits">🏳️ Withdraw</button>`
+              : `<button type="button" class="btn btn-sm btn-danger" data-act="remove-entry" data-id="${esc(x.id)}">Remove</button>`}</span></div>`;
         }).join('')}
       </section>` : ''}
       ${solosPanel()}
@@ -874,6 +876,14 @@ export function mount(el) {
         } else if (!window.confirm('Clear every hand-placed team and draw all groups automatically?')) return;
         button.disabled = true;
         await saveEvent({ id: page.id, uid, event: payload({ groups: { ...(page.existing.groups ?? {}), assign } }), existing: page.existing });
+        refresh();
+      }
+
+      if (act === 'withdraw-entry') {
+        const entry = page.b.entries.find((x) => x.id === button.dataset.id);
+        if (!entry || !window.confirm('Withdraw this club? Its matches without a score become forfeits (the bot records them within 2 minutes). Played matches stay.')) return;
+        button.disabled = true;
+        await withdrawEntry({ eventId: page.id, uid, entry });
         refresh();
       }
 

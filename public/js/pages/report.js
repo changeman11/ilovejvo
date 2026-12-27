@@ -8,7 +8,7 @@ import { esc, teamDot, playerLink, fmtDay, fmtTime } from '../ui.js';
 import { formatFor } from '../rules/season.js';
 import { checkResult } from '../rules/match.js';
 import { cleanStatLine } from '../rules/results.js';
-import { tallyVotes, resultFromVotes, sameSets, voteLabel } from '../rules/votes.js';
+import { tallyVotes, resultFromVotes, sameSets, voteLabel, orientSets } from '../rules/votes.js';
 import { submitVote } from '../player-data.js';
 import { refresh } from '../nav.js';
 import { matchState } from '../rules/flow.js';
@@ -134,6 +134,11 @@ export async function reportBlock(b, f) {
         <li><b>Set scores:</b> when a player from <b>${esc(other?.name ?? 'the other team')}</b> enters the same, the score goes live straight away.</li>
         <li><b>Screenshot</b> of the end-of-match stats screen: an admin reads everyone’s stats from it, so nobody has to type them.</li>
       </ol>
+      <fieldset class="field winner-pick" style="border:0;padding:0;margin:0 0 10px">
+        <legend><b>Who won?</b></legend>
+        <label class="check"><input type="radio" name="winner" value="home"> ${esc(home?.name ?? 'Home')}</label>
+        <label class="check"><input type="radio" name="winner" value="away"> ${esc(away?.name ?? 'Away')}</label>
+      </fieldset>
       <div class="sets-entry">
         <div class="set-row set-head"><span></span><span>${esc(home?.shortName ?? 'Home')}</span><span>${esc(away?.shortName ?? 'Away')}</span></div>
         ${setRows}
@@ -178,6 +183,13 @@ export function mountReport(root) {
   });
   // Captain confirms the other team's score: fill in those sets and send (no screenshot needed:
   // the other team's vote has one).
+  // Editing my vote: tick the winner it has.
+  const mySets = ctx.mine?.sets ?? [];
+  if (mySets.length) {
+    const homeSets = mySets.filter((x) => x.home > x.away).length;
+    const pick = form.querySelector(`[name=winner][value=${homeSets > mySets.length - homeSets ? 'home' : 'away'}]`);
+    if (pick) pick.checked = true;
+  }
   let confirming = false;
   form.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-confirm-vote]');
@@ -200,7 +212,16 @@ export function mountReport(root) {
     const showError = (msg) => { error.textContent = msg; error.hidden = false; };
     error.hidden = true;
 
-    const sets = readSets(form);
+    const winner = form.querySelector('[name=winner]:checked')?.value;
+    if (!wasConfirm && !winner) return showError('Pick who won first.');
+    // Typed the wrong way round for the winner picked? Turn every set round.
+    const { sets, flipped } = orientSets(readSets(form), wasConfirm ? undefined : winner);
+    if (flipped) {
+      sets.forEach((x, i) => {
+        form.querySelector(`[name="set-${i}-home"]`).value = x.home;
+        form.querySelector(`[name="set-${i}-away"]`).value = x.away;
+      });
+    }
     const check = checkResult(sets, format);
     if (!check.ok) return showError(`Check the scores: ${check.errors[0]}.`);
     const files = [...(form.querySelector('[name=shots]')?.files ?? [])].slice(0, MAX_SHOTS);

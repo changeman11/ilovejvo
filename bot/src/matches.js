@@ -24,12 +24,13 @@
 // site: SiteWatch (bundles(), teams, players, events). rest: the bot's FirestoreRest.
 import {
   threadDocId, formatOf, isApprovedTeam, readScore, profileOf, squadOf, isCaptain, openMatches,
-  reminderDue, voteDoc, agreedResult, toConfirm, tallyVotes, matchState,
+  reminderDue, voteDoc, agreedResult, toConfirm, tallyVotes, matchState, missedAgreement, isWalkover, orientSets, concededResult,
   unknownNames, askRows, unplacedPlayers, answerRow, NOT_A_PLAYER, needsScreenshot, screenshotLike, statsNudgeDue, statsStillMissing, statsNudgeText,
   confirmLines, fixLine, parseStatLine, lineNumbers, canEditLine,
 } from './logic/matches.js';
 import { shotToRead, shotsFor, mergeReadings, READER_V, placeLines, knownPrints, learnPrints } from './logic/reading.js';
 import * as views from './match-views.js';
+import { forfeitSets } from './site-rules/results.js';
 
 // A reading players can confirm: stats not submitted yet, and at least one line down as a player.
 const hasReading = (result) => result?.statsStatus === 'pending' && (result.statsDraft?.rows ?? []).some((r) => r.playerId && !r.notPlayer);
@@ -231,6 +232,12 @@ export class MatchThreads {
       return;
     }
     if (t.status === 'done') t = await this.save(id, { status: 'open', doneAt: null }); // the score was removed
+    // Both teams sent the same score but the result wasn't saved (two votes seconds apart): save it.
+    const missed = missedAgreement({ b: m.b, fixture: m.f, subs: m.subs });
+    if (missed) {
+      await this.saveAgreed(m, missed, now);
+      return;
+    }
     // Reminders while the match is open and still has no score.
     if (matchState(m.b, m.f, now).state !== 'open') return;
     const due = reminderDue({ thread: t, votes: m.votes, home: m.homeSquad, away: m.awaySquad, now, everyMinutes: this.config.matchRemindMinutes, max: this.config.matchRemindMax });
@@ -780,7 +787,8 @@ export class MatchThreads {
 
   // ---------- votes from Discord ----------
   // Who's asking, and can they vote on this match? -> { m, profile, team } or { error }
-  check(id, user) {
+  // anyState: also before the match opens (a team that can't play forfeits any time).
+  check(id, user, { anyState = false } = {}) {
     const m = this.view(id);
     if (!m) return { error: 'This match isn’t on any more.' };
     if (m.result) return { error: 'The score for this match is already in.' };
@@ -792,6 +800,7 @@ export class MatchThreads {
       return { error: `Only players on **${m.home?.name ?? 'TBC'}** or **${m.away?.name ?? 'TBC'}** can vote on this match.` };
     }
     const st = matchState(m.b, m.f, this.clock.now());
+    if (anyState && st.state !== 'draft') return { m, profile, team };
     if (st.state !== 'open') {
       const why = { before: 'the event hasn’t started yet', paused: 'admins have paused the event', break: 'it’s the break before the finals', waiting: 'an earlier match isn’t finished yet', draft: 'the fixtures aren’t locked yet' }[st.state] ?? 'it isn’t open';
       return { error: `Voting isn’t open for this match: ${why}.` };
@@ -818,6 +827,11 @@ export class MatchThreads {
       const existing = c.m.subs.find((s) => s.id === `${c.m.f.id}__${c.profile.id}`) ?? null;
       return Promise.resolve({ modal: views.voteModal(c.m, existing) });
     }
+    if (action === 'ff') {
+      const c = this.check(id, user, { anyState: true });
+      if (c.error) return Promise.resolve({ ephemeral: c.error });
+      return Promise.resolve({ modal: views.forfeitModal(c.m, c.team) });
+    }
     if (action === 'confirm') {
       return this.run(async () => {
         const c = this.check(id, user);
@@ -839,8 +853,56 @@ export class MatchThreads {
       if (c.error) return { ephemeral: c.error };
       const score = readScore(values.sets, c.m.format);
       if (score.error) return { ephemeral: `${score.error}\nPress **Report score** to try again.` };
-      return this.saveVote(c, score.sets, values.files ?? []);
+      const { sets, flipped } = orientSets(score.sets, values.winner);
+      const reply = await this.saveVote(c, sets, values.files ?? []);
+      if (flipped && reply?.ephemeral) reply.ephemeral = `↔️ Your scores were the wrong way round for the winner you picked, so I turned them round: ${views.setsLine(sets)}.\n${reply.ephemeral}`;
+      return reply;
     }).catch((err) => ({ ephemeral: `Something went wrong: ${err.message}` }));
+  }
+
+  // "We forfeit" form came back: the player's team loses this match 2–0 (10–0 sets), no stats.
+  forfeit(customId, user, typed) {
+    const id = String(customId).split(':').slice(1).join(':');
+    return this.run(async () => {
+      if (String(typed ?? '').trim().toUpperCase() !== 'FORFEIT') return { ephemeral: 'Nothing changed: type **FORFEIT** to confirm.' };
+      const c = this.check(id, user, { anyState: true });
+      if (c.error) return { ephemeral: c.error };
+      const now = this.clock.now();
+      await this.rest.token();
+      const botUid = this.rest.uid;
+      const path = `events/${c.m.b.event.id}/results/${c.m.f.id}`;
+      const result = { ...concededResult({ fixture: c.m.f, format: c.m.format, teamId: c.team.id, playerId: c.profile.id, forfeitSets }), enteredBy: botUid, updatedBy: botUid };
+      try {
+        await this.rest.commit([
+          { path, data: result, serverTime: ['updatedAt', 'enteredAt'], mustNotExist: true },
+          { path: `auditLog/${now.toString(36)}${Math.random().toString(36).slice(2, 12)}`, data: { by: botUid, action: 'create', path, before: null, after: result }, serverTime: ['at'] },
+        ]);
+      } catch (err) {
+        this.log.warn('[matches] forfeit refused:', err.message);
+        return { ephemeral: 'That couldn’t be saved: the score may already be in. Check the match page on the site.' };
+      }
+      const t = this.threads.get(c.m.id);
+      if (t?.threadId) await this.io.post({ content: `🏳️ **${views.safeName(c.team.name)}** forfeits this match (sent by ${views.safeName(c.profile.displayName)}). **${views.safeName(c.team.id === c.m.f.homeTeamId ? c.m.away?.name : c.m.home?.name)}** win 2–0. No stats or screenshot needed.`, allowedMentions: { parse: [] } }, t.threadId).catch(() => {});
+      this.log.info?.(`[matches] ${c.team.id} forfeits ${c.m.f.id}`);
+      return { ephemeral: 'Done: your team forfeits this match. No screenshot needed. Thanks for letting everyone know!' };
+    }).catch((err) => ({ ephemeral: `Something went wrong: ${err.message}` }));
+  }
+
+  // Saves a result both teams already agreed on (firestore.rules agreedResult lets the bot do it).
+  async saveAgreed(m, agreed, now) {
+    await this.rest.token();
+    const botUid = this.rest.uid;
+    const path = `events/${m.b.event.id}/results/${m.f.id}`;
+    const result = { ...agreed, enteredBy: botUid, updatedBy: botUid };
+    try {
+      await this.rest.commit([
+        { path, data: result, serverTime: ['updatedAt', 'enteredAt'], mustNotExist: true },
+        { path: `auditLog/${now.toString(36)}${Math.random().toString(36).slice(2, 12)}`, data: { by: botUid, action: 'create', path, before: null, after: result }, serverTime: ['at'] },
+      ]);
+      this.log.info?.(`[matches] saved the agreed score for ${m.f.id}`);
+    } catch (err) {
+      this.log.warn('[matches] agreed score:', m.f.id, err.message);
+    }
   }
 
   async saveVote({ m, profile, team }, sets, files, { confirming = false } = {}) {

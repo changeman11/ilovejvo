@@ -244,6 +244,13 @@ export async function adminAddEntry({ eventId, uid, teamId }) {
 }
 
 // Takes a club that signed itself up out of an event.
+// Withdraws a club once the fixtures are locked (2026-12-27): it stays in the tables, and the bot
+// records its matches without a result as forfeits (bot/src/withdrawals.js).
+export async function withdrawEntry({ eventId, uid, entry }) {
+  await commit(uid, [{ type: 'update', path: `events/${eventId}/entries/${entry.id}`, before: entry, data: { withdrawnAt: serverTimestamp(), withdrawnBy: uid } }]);
+  invalidate(`event:${eventId}`);
+}
+
 export async function removeEntry({ eventId, uid, entry }) {
   await commit(uid, [{ type: 'delete', path: `events/${eventId}/entries/${entry.id}`, before: entry }]);
   invalidate(`event:${eventId}`);

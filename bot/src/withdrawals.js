@@ -12,14 +12,15 @@ import { seasonOf } from './site-rules/award-event.js';
 // Pure: which fixtures to forfeit. -> [{ fixture, teamId (the withdrawn one) }]
 // event, fixtures [{ id, homeTeamId, awayTeamId, virtual }], results {id: result}, entryIds [teamId],
 // teams Map teamId -> team.
-export function forfeitsDue({ event, fixtures, results, entryIds, teams }) {
+// withdrawnIds: clubs whose entry has withdrawnAt (pulled out after the lock).
+export function forfeitsDue({ event, fixtures, results, entryIds, teams, withdrawnIds = [] }) {
   if (event.published === false || event.status !== 'upcoming' || !event.fixturesLockedAt) return [];
   const inEvent = new Set([...(event.teamIds ?? []), ...entryIds]);
   const auto = (event.autoFixtures ?? 'off') !== 'off';
   const gone = (id) => {
     const t = teams.get(id);
     if (!t) return false;
-    if (t.status === 'disbanded') return true;
+    if (t.status === 'disbanded' || withdrawnIds.includes(id)) return true;
     return auto && !t.mix && !inEvent.has(id);
   };
   const out = [];
@@ -67,7 +68,7 @@ export class Withdrawals {
       ]);
       const fixtures = fx.map((x) => ({ id: x.id, ...x.data }));
       const results = Object.fromEntries(rs.map((r) => [r.id, r.data]));
-      const due = forfeitsDue({ event, fixtures, results, entryIds: entries.map((x) => x.data.teamId ?? x.id), teams });
+      const due = forfeitsDue({ event, fixtures, results, entryIds: entries.map((x) => x.data.teamId ?? x.id), teams, withdrawnIds: entries.filter((x) => x.data.withdrawnAt).map((x) => x.data.teamId ?? x.id) });
       if (!due.length) continue;
       await this.rest.token();
       const uid = this.rest.uid;

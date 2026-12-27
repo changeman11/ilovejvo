@@ -2,7 +2,9 @@
 // The site's own rules (site-rules/, copied from public/js/rules/) decide when a match opens and
 // whether votes agree, so the bot and the site always say the same thing.
 import { matchState } from '../site-rules/flow.js';
-import { tallyVotes, sameSets, resultFromVotes } from '../site-rules/votes.js';
+import { tallyVotes, sameSets, resultFromVotes, orientSets } from '../site-rules/votes.js';
+
+export { orientSets };
 import { checkResult } from '../site-rules/match.js';
 import { formatFor } from '../site-rules/season.js';
 import { DEFAULT_FORMAT, DEFAULT_STATS } from '../site-rules/defaults.js';
@@ -36,6 +38,13 @@ export function readScore(text, format) {
   const check = checkResult(parsed.sets, format);
   if (!check.ok) return { error: `Check the scores: ${check.errors[0]}.` };
   return { sets: parsed.sets };
+}
+
+// A player of a team in this match says their team forfeits: the result to save (other team wins,
+// sets 10-0, no stats), with who conceded (firestore.rules checks they're on that team).
+export function concededResult({ fixture, format, teamId, playerId, forfeitSets }) {
+  const side = teamId === fixture.homeTeamId ? 'away' : 'home';
+  return { sets: forfeitSets(format, side), playerStats: {}, mvpPlayerId: null, forfeit: { teamId }, concededBy: playerId };
 }
 
 // "10-7, 8-10, 12-10" for a vote's sets (what the form shows to edit).
@@ -121,6 +130,28 @@ export function agreedResult({ b, fixture, vote, voteId, subs }) {
   const mine = { ...vote, id: voteId };
   const pair = vote.teamId === fixture.homeTeamId ? { home: mine, away: match } : { home: match, away: mine };
   return resultFromVotes(pair, fixture, formatOf(b, fixture));
+}
+
+// A home-team vote and an away-team vote that agree, while the match still has no result: the
+// result both teams agreed on (the site's or the bot's save can miss it when two votes arrive a few
+// seconds apart, 2026-12-27). -> the result to save, or null.
+export function missedAgreement({ b, fixture, subs }) {
+  const of = (teamId) => subs.filter((s) => s.fixtureId === fixture.id && s.teamId === teamId)
+    .sort((x, y) => (y.updatedAt ?? 0) - (x.updatedAt ?? 0));
+  for (const home of of(fixture.homeTeamId)) {
+    const away = of(fixture.awayTeamId).find((s) => sameSets(s.sets, home.sets));
+    if (away) return resultFromVotes({ home, away }, fixture, formatOf(b, fixture));
+  }
+  return null;
+}
+
+// A walkover: a forfeit, or a score where the losing side got nothing in every set (how players
+// report a team that didn't turn up). No screenshot is asked for (2026-12-27).
+export function isWalkover(result) {
+  if (!result) return false;
+  if (result.forfeit) return true;
+  const sets = result.sets ?? [];
+  return sets.length > 0 && sets.every((x) => Math.min(Number(x.home), Number(x.away)) === 0);
 }
 
 // The newest vote from the other team that this captain hasn't already matched (for "Confirm").
@@ -226,7 +257,7 @@ export function confirmProgress(result) {
 // A match whose score is in but which has no end-of-match screenshot anywhere (no vote has one,
 // none were copied from the thread yet) and whose stats aren't done: the bot looks in its thread.
 export function needsScreenshot(result, subs) {
-  if (!result || result.forfeit) return false;
+  if (!result || isWalkover(result)) return false;
   if (result.statsStatus === 'reviewed' || Object.keys(result.playerStats ?? {}).length) return false;
   // GIFs copied before 2026-10-25 (a reaction GIF taken for the screenshot) don't count: look again.
   const realShot = (p) => typeof p === 'string' && !/\.gif$/i.test(p);
@@ -327,8 +358,11 @@ export { tallyVotes, matchState, checkResult };
 // -> { kind, n, shot?, error? } or null. thread: the matchThreads doc ({ doneAt, nudges, nudgedAt }).
 const MIN = 60 * 1000;
 export const NUDGE_EVERY = 15 * MIN;
+// At most this many timed reminders; the last one says staff will sort it (2026-12-27: they used to
+// go on all night). A new unreadable screenshot still gets its answer straight away.
+export const NUDGE_MAX = 3;
 export function statsNudgeDue({ result, subs, thread, now }) {
-  if (!result || result.forfeit || result.statsStatus !== 'pending' || Object.keys(result.playerStats ?? {}).length) return null;
+  if (!result || isWalkover(result) || result.statsStatus !== 'pending' || Object.keys(result.playerStats ?? {}).length) return null;
   const err = result.statsDraft?.error;
   const kind = err && result.statsDraft.shot ? 'unread' : needsScreenshot(result, subs ?? []) ? 'noShot' : null;
   if (!kind) return null;
@@ -337,12 +371,14 @@ export function statsNudgeDue({ result, subs, thread, now }) {
   // A new unreadable screenshot gets its warning straight away; otherwise every NUDGE_EVERY.
   const fresh = kind === 'unread' && thread.unreadNudged !== result.statsDraft.shot;
   if (!fresh && last && now - last < NUDGE_EVERY) return null;
-  return { kind, n: (thread.nudges ?? thread.shotNudges ?? 0) + 1, ...(kind === 'unread' ? { shot: result.statsDraft.shot, error: err } : {}) };
+  const n = (thread.nudges ?? thread.shotNudges ?? 0) + 1;
+  if (!fresh && n > NUDGE_MAX) return null;
+  return { kind, n: Math.min(n, NUDGE_MAX), last: n >= NUDGE_MAX, ...(kind === 'unread' ? { shot: result.statsDraft.shot, error: err } : {}) };
 }
 
 // Should the thread stay open (so players can post a screenshot)? Up to 12 hours after the score.
 export function statsStillMissing({ result, subs, thread, now }) {
-  if (!result || result.forfeit || result.statsStatus !== 'pending' || Object.keys(result.playerStats ?? {}).length) return false;
+  if (!result || isWalkover(result) || result.statsStatus !== 'pending' || Object.keys(result.playerStats ?? {}).length) return false;
   if (now - (thread.doneAt ?? now) > 12 * 60 * MIN) return false;
   return Boolean(result.statsDraft?.error) || needsScreenshot(result, subs ?? []);
 }
@@ -350,7 +386,8 @@ export function statsStillMissing({ result, subs, thread, now }) {
 // The message. ids: Discord IDs to ping (both teams). link: the match page on the site.
 export function statsNudgeText(due, { ids = [], link = '' }) {
   const pings = ids.map((id) => `<@${id}>`).join(' ');
-  const again = due.n > 1 ? ` (reminder ${due.n}: I'll keep pinging every 15 minutes until it's fixed)` : '';
+  const again = due.last ? ' (last reminder: I won’t ping again. Post one here any time, or staff will sort it out)'
+    : due.n > 1 ? ` (reminder ${due.n} of ${NUDGE_MAX})` : '';
   const how = [
     '**How to fix it:**',
     '1. Best: the **end-of-match screen** (straight after the game, both teams side by side). The match details pop-up from the menu works too, but **every player must be in the picture** (screenshot it twice if you have to scroll).',

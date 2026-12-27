@@ -192,7 +192,7 @@ test('nothing before the event starts; then a thread per open match, pinging bot
   for (const id of [ids.a1, ids.a2, ids.b1, ids.b2]) assert.ok(card.content.includes(`<@${id}>`), 'everyone is pinged');
   assert.deepEqual(card.allowedMentions.users.sort(), [ids.a1, ids.a2, ids.b1, ids.b2].sort());
   assert.match(card.embeds[0].fields[0].value, /👑 <@100000000000000001>/, 'the captain is marked');
-  assert.deepEqual(card.components[0].components.map((b) => b.label), ['Report score', 'Match page']);
+  assert.deepEqual(card.components[0].components.map((b) => b.label), ['Report score', 'We forfeit', 'Match page']);
   const saved = w.db.get('matchThreads/night__f1');
   assert.equal(saved.status, 'open');
   assert.equal(saved.url, 'https://discord.com/channels/555555555555555555/th1');

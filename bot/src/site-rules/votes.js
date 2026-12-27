@@ -70,3 +70,14 @@ export function voteLabel(sets) {
   }
   return `${h}–${a} (${(sets ?? []).map((s) => `${s.home}–${s.away}`).join(', ')})`;
 }
+
+// Score forms also ask who won (2026-12-27: players kept typing their own team's points first). If
+// the sets say the other team won, they were typed the wrong way round: turn every set round.
+// winner: 'home' | 'away' | undefined. -> { sets, flipped }
+export function orientSets(sets, winner) {
+  if (winner !== 'home' && winner !== 'away') return { sets, flipped: false };
+  const homeSets = sets.filter((x) => x.home > x.away).length;
+  const homeWon = homeSets > sets.length - homeSets;
+  if (homeWon === (winner === 'home')) return { sets, flipped: false };
+  return { sets: sets.map((x) => ({ home: x.away, away: x.home })), flipped: true };
+}

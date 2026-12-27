@@ -88,6 +88,7 @@ export function matchCard(m, config, { ping = false } = {}) {
   if (!done && !m.removed) {
     buttons.push({ type: BUTTON, style: STYLE.primary, label: 'Report score', custom_id: `mt:vote:${m.id}`, emoji: { name: '🗳️' } });
     if (m.votes.home.length || m.votes.away.length) buttons.push({ type: BUTTON, style: STYLE.success, label: 'Confirm their score', custom_id: `mt:confirm:${m.id}`, emoji: { name: '👑' } });
+    buttons.push({ type: BUTTON, style: STYLE.danger, label: 'We forfeit', custom_id: `mt:ff:${m.id}`, emoji: { name: '🏳️' } });
   }
   if (m.url) buttons.push({ type: BUTTON, style: STYLE.link, label: 'Match page', url: m.url, emoji: { name: '🌐' } });
   const users = ping ? [...m.homeSquad, ...m.awaySquad].map((p) => String(p.discordId ?? '')).filter(validId) : [];
@@ -116,8 +117,21 @@ export function voteModal(m, existing) {
     components: [
       {
         type: 18, // label
+        label: 'Who won?',
+        component: {
+          type: 3, // string select
+          custom_id: 'winner',
+          required: true,
+          options: [
+            { label: short(teamName(m.home), 90), value: 'home', emoji: { name: '🔵' } },
+            { label: short(teamName(m.away), 90), value: 'away', emoji: { name: '🔴' } },
+          ],
+        },
+      },
+      {
+        type: 18, // label
         label: `Set scores (${short(home, 20)} first)`.slice(0, 45),
-        description: `${short(teamName(m.home), 30)}’s points go FIRST, even if they lost. Like: 10-7, 8-10, 12-10`.slice(0, 100),
+        description: `${short(teamName(m.home), 30)}’s points first. Got it backwards? We turn it round to match who won.`.slice(0, 100),
         component: {
           type: 4, // text input
           custom_id: 'sets',
@@ -136,6 +150,20 @@ export function voteModal(m, existing) {
         component: { type: 19, custom_id: 'shots', min_values: 0, max_values: 3, required: false }, // file upload
       },
     ],
+  };
+}
+
+// "We forfeit": type FORFEIT to confirm (so nobody concedes by a mis-tap).
+export function forfeitModal(m, team) {
+  return {
+    title: `Forfeit: ${short(team?.shortName || teamName(team), 30)}`.slice(0, 45),
+    custom_id: `mtff:${m.id}`,
+    components: [{
+      type: 18,
+      label: 'Type FORFEIT to confirm',
+      description: `${short(teamName(team), 40)} loses this match 2–0 (10–0 sets). No stats. Can't be undone by you.`.slice(0, 100),
+      component: { type: 4, custom_id: 'confirm', style: 1, required: true, min_length: 1, max_length: 20, placeholder: 'FORFEIT' },
+    }],
   };
 }
 

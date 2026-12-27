@@ -61,7 +61,9 @@ Tick **Published** and save. With club sign-ups on, managers press **Sign up** o
 
 # Teams and rosters
 ## Add or remove clubs
-Event → **Teams & rosters**. Clubs that signed up are listed under **Signed up by their managers**; add any others under **Teams added by admins**, then **Save teams**.
+Event → **Teams & rosters**. Clubs that signed up are listed under **Signed up by their managers**; add any others under **Teams added by admins**, then **Save teams**. Once the fixtures are locked, **Remove** becomes **🏳️ Withdraw** (see "A club leaves mid-event").
+
+A stand-in from outside a club: tick them on that team's roster before the start, so they can check in.
 
 ## Solo players and mix teams
 In **Solo players**: tick players and **Make team from ticked**, or **Auto-group everyone** (teams of the event's size). **Break up** undoes a mix team. Mix teams only last for this event: players' own clubs don't change. Mix-team players can't vote on scores, so enter their results yourself.
@@ -109,10 +111,12 @@ On the event's **Fixtures & results** tab:
 - **Stuck matches** (disputed, one-sided or no votes for too long) are listed there and on the bell.
 
 ## A club leaves mid-event
-If a club in an event that has started is **disbanded** (by its manager or you) or **taken out** of an event with automatic fixtures, the bot records its remaining matches as forfeits within 2 minutes (the other team wins 2–0, no stats). Played results stay. If both teams in a match are gone, it's left for you.
+Best: **Teams & rosters → 🏳️ Withdraw** next to the club (its manager can do the same in their Club hub). It stays in the tables, and its matches without a score become forfeits within 2 minutes. For one match only, a player of that team presses **🏳️ We forfeit** on the match card in #matches.
+
+Also: if a club in an event that has started is **disbanded** (by its manager or you) or **taken out** of an event with automatic fixtures, the bot records its remaining matches as forfeits within 2 minutes (the other team wins 2–0, no stats). Played results stay. If both teams in a match are gone, it's left for you.
 
 ## Disputes and no-shows
-When teams vote different scores, look at the screenshots in the match thread or result page and save the right score. For a no-show, open the result and record a **forfeit**: the other team wins 2–0 (10–0, 10–0) with no stats.
+When teams vote different scores, look at the screenshots in the match thread or result page and save the right score. Players pick who won when they report, and scores typed the wrong way round are turned round to match. If both teams send the same score but it doesn't go in, the bot saves it on its next check. Reminders for a missing or unreadable screenshot stop after 3; 10–0 forfeits never need one. For a no-show, open the result and record a **forfeit**: the other team wins 2–0 (10–0, 10–0) with no stats.
 
 # Results and stats
 ## Enter or correct a result

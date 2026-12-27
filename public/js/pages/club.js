@@ -19,9 +19,9 @@ import { makeProfileCard } from './discord-cta.js';
 import { allFixtures, resultOf, fixtureRow } from './parts.js';
 import { matchesToReport } from './report.js';
 import { chatBlock, mountChat } from './team-chat.js';
-import { signupsOpen, signupsCloseTime } from '../rules/autofix.js';
+import { signupsOpen, signupsCloseTime, isLocked } from '../rules/autofix.js';
 import { checkText } from '../rules/profanity.js';
-import { signUpTeam, withdrawTeam, handOverClub, disbandClub } from '../player-data.js';
+import { signUpTeam, withdrawTeam, withdrawMidEvent, handOverClub, disbandClub } from '../player-data.js';
 
 export const title = 'Club hub';
 export const loading = () => skeleton([160, 260]);
@@ -250,13 +250,14 @@ function managerTab(ctx) {
 
           <section id="mgr-events">
             <div class="section-head"><h2>Event sign-ups</h2><a href="/events" data-link>All events</a></div>
-            <div class="panel flush rows">${events.map(({ b, open, entered, closes }) => `
+            <div class="panel flush rows">${events.map(({ b, open, entered, closes, locked, entry }) => `
               <div class="row">
                 <span class="row-main"><b><a href="${urls.event(b.event.id)}" data-link>${esc(b.event.title)}</a></b>
-                  <span class="muted small">${entered ? '✓ Signed up · ' : ''}${open ? (closes ? `Sign-ups close ${esc(fmtDay(closes))} ${esc(fmtTime(closes))}` : 'Sign-ups open') : 'Sign-ups closed'}</span></span>
+                  <span class="muted small">${entry?.withdrawnAt ? '🏳️ Withdrawn: your matches left are forfeits · ' : entered ? '✓ Signed up · ' : ''}${!open && locked && entered ? 'Fixtures locked' : open ? (closes ? `Sign-ups close ${esc(fmtDay(closes))} ${esc(fmtTime(closes))}` : 'Sign-ups open') : 'Sign-ups closed'}</span></span>
                 <span class="row-side">${open ? (entered
                   ? `<button class="btn btn-sm" data-act="event-out" data-id="${esc(b.event.id)}">Pull out</button>`
-                  : `<button class="btn btn-sm btn-primary" data-act="event-in" data-id="${esc(b.event.id)}">Sign up</button>`) : ''}</span>
+                  : `<button class="btn btn-sm btn-primary" data-act="event-in" data-id="${esc(b.event.id)}">Sign up</button>`)
+                  : locked && entry && !entry.withdrawnAt && b.event.fixturesLockedAt ? `<button class="btn btn-sm btn-danger" data-act="event-withdraw" data-id="${esc(b.event.id)}">🏳️ Withdraw</button>` : ''}</span>
               </div>`).join('') || '<p class="muted" style="padding:16px">No events taking sign-ups right now. You’ll get a notification when one opens.</p>'}</div>
           </section>
 
@@ -393,7 +394,7 @@ export async function render() {
   const now = Date.now();
   const events = bundles
     .filter((b) => b.event.status === 'upcoming' && b.event.signups)
-    .map((b) => ({ b, open: signupsOpen(b.event, now), entered: b.plan.teamIds.includes(team.id), closes: signupsCloseTime(b.event), entry: b.entries.find((x) => x.teamId === team.id) ?? null }))
+    .map((b) => ({ b, open: signupsOpen(b.event, now), locked: Boolean(b.event.fixturesLockedAt) || isLocked(b.event, now), entered: b.plan.teamIds.includes(team.id), closes: signupsCloseTime(b.event), entry: b.entries.find((x) => x.teamId === team.id) ?? null }))
     .sort((x, y) => (x.b.event.date ?? Infinity) - (y.b.event.date ?? Infinity));
   const todoCount = requests + events.filter((x) => x.open && !x.entered).length + toReport.length;
 
@@ -471,6 +472,7 @@ export function mount(el) {
       if (act === 'leave-now' && !window.confirm(team.managerUid === user.uid ? `Leave ${team.name}? You’re the last player, so the club disbands.` : `Leave ${team.name}? You become a free agent straight away.`)) return;
       const ev = page.events?.find((x) => x.b.event.id === id);
       if (act === 'event-out' && !window.confirm(`Pull ${team.name} out of ${ev?.b.event.title}?`)) return;
+      if (act === 'event-withdraw' && !window.confirm(`Withdraw ${team.name} from ${ev?.b.event.title}?\n\nEvery match you haven't played yet becomes a forfeit (the other team wins 2–0). Matches already played stay. You can't undo this yourself.`)) return;
       b.disabled = true;
       if (act === 'hand-over') await handOverClub({ uid: user.uid, team, player: me.playersById[id] });
       if (act === 'disband') {
@@ -489,6 +491,7 @@ Type the club's name to confirm:`);
       }
       if (act === 'event-in') await signUpTeam({ uid: user.uid, eventId: id, team });
       if (act === 'event-out') await withdrawTeam({ uid: user.uid, eventId: id, entry: ev.entry });
+      if (act === 'event-withdraw') await withdrawMidEvent({ uid: user.uid, eventId: id, entry: ev.entry });
       const full = (teamId) => squadSize(me.players, teamId) >= SQUAD_MAX;
       if (act === 'offer' && full(team.id)) throw Object.assign(new Error('full'), { friendly: 'Your squad is full (6 players: 4 + 2 subs). Release a player first.' });
       if (act === 'accept-request' && full(team.id)) throw Object.assign(new Error('full'), { friendly: 'Your squad is full (6 players: 4 + 2 subs). Release a player first.' });

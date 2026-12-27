@@ -192,10 +192,13 @@ service cloud.firestore {
     }
 
     // Result fixes (public/js/rules/corrections.js): a fix as it will be after this save.
-    // A club no longer in an event: disbanded, or (events with automatic fixtures) taken out of it.
+    // A club no longer in an event: disbanded, withdrawn after the lock (entry.withdrawnAt), or
+    // (events with automatic fixtures) taken out of it.
     function teamWithdrawn(eventId, teamId) {
       let e = get(/databases/$(database)/documents/events/$(eventId)).data;
       return get(/databases/$(database)/documents/teams/$(teamId)).data.get('status', '') == 'disbanded'
+          || (exists(/databases/$(database)/documents/events/$(eventId)/entries/$(teamId))
+              && get(/databases/$(database)/documents/events/$(eventId)/entries/$(teamId)).data.get('withdrawnAt', null) != null)
           || (e.get('autoFixtures', 'off') != 'off' && e.get('fixturesLockedAt', null) != null
               && !exists(/databases/$(database)/documents/events/$(eventId)/entries/$(teamId))
               && !(teamId in e.get('teamIds', [])));
@@ -273,6 +276,15 @@ service cloud.firestore {
           && request.resource.data.forfeit is map
           && request.resource.data.forfeit.teamId in [fixtureDoc(eventId, fixtureId).homeTeamId, fixtureDoc(eventId, fixtureId).awayTeamId]
           && teamWithdrawn(eventId, request.resource.data.forfeit.teamId);
+        // A player said on Discord that their own team forfeits ("We forfeit" on the match card,
+        // bot/src/matches.js, 2026-12-27): the bot saves it, naming the player (on that team).
+        allow create: if isPickupBot() && stampedByMe() && eventPublished(eventId) && validResult()
+          && request.resource.data.keys().hasOnly(['sets', 'playerStats', 'mvpPlayerId', 'forfeit', 'concededBy', 'enteredBy', 'enteredAt', 'updatedBy', 'updatedAt'])
+          && request.resource.data.playerStats.size() == 0
+          && request.resource.data.forfeit is map
+          && request.resource.data.forfeit.teamId in [fixtureDoc(eventId, fixtureId).homeTeamId, fixtureDoc(eventId, fixtureId).awayTeamId]
+          && request.resource.data.concededBy is string
+          && playerDoc(request.resource.data.concededBy).get('teamId', '') == request.resource.data.forfeit.teamId;
         // The referee: a forfeit for a team that isn't there, or one player's vote as it was sent.
         allow create: if request.resource.data.get('refereed', null) is string && botReferees(eventId) && validResult()
           && request.resource.data.playerStats.size() == 0
@@ -402,6 +414,14 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow delete: if isAdmin() || (signupsOpen(eventId) && managesTeam(teamId));
         allow create, update: if isAdmin() && stampedByMe();
+        // After the lock, the manager can withdraw the club for the rest of the event (2026-12-27):
+        // its matches without a result become forfeits (teamWithdrawn, bot/src/withdrawals.js).
+        allow update: if managesTeam(teamId) && stampedByMe()
+          && get(/databases/$(database)/documents/events/$(eventId)).data.get('fixturesLockedAt', null) != null
+          && get(/databases/$(database)/documents/events/$(eventId)).data.status == 'upcoming'
+          && resource.data.get('withdrawnAt', null) == null
+          && request.resource.data.withdrawnAt == request.time && request.resource.data.withdrawnBy == uid()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['withdrawnAt', 'withdrawnBy', 'updatedBy', 'updatedAt']);
       }
 
       // ---------- Solo sign-ups (id = playerId) ----------

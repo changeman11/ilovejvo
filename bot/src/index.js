@@ -299,7 +299,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
     // Match threads: "Report score" (answers with the form), "Confirm their score", and the form.
     if (matches && interaction.isButton() && interaction.customId.startsWith('mt:')) {
-      if (interaction.customId.startsWith('mt:vote:') || interaction.customId.startsWith('mt:fix:')) {
+      if (interaction.customId.startsWith('mt:vote:') || interaction.customId.startsWith('mt:fix:') || interaction.customId.startsWith('mt:ff:')) {
         const reply = await matches.button(interaction.customId, user);
         if (reply?.modal) return interaction.showModal({ toJSON: () => reply.modal });
         return interaction.reply({ content: reply?.ephemeral ?? 'Something went wrong.', flags: MessageFlags.Ephemeral });
@@ -323,13 +323,20 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (matches && interaction.isModalSubmit() && interaction.customId.startsWith('mtm:')) {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const sets = interaction.fields.getTextInputValue('sets');
+      let winner;
+      try { winner = interaction.fields.getStringSelectValues('winner')?.[0]; } catch { /* older form */ }
       let files = [];
       try {
         files = [...(interaction.fields.getUploadedFiles('shots')?.values() ?? [])].map((f) => ({ url: f.url, name: f.name, contentType: f.contentType }));
       } catch {
         // no screenshot attached
       }
-      const reply = await matches.modal(interaction.customId, user, { sets, files });
+      const reply = await matches.modal(interaction.customId, user, { sets, files, winner });
+      return interaction.editReply(reply?.ephemeral ?? 'Saved.');
+    }
+    if (matches && interaction.isModalSubmit() && interaction.customId.startsWith('mtff:')) {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const reply = await matches.forfeit(interaction.customId, user, interaction.fields.getTextInputValue('confirm'));
       return interaction.editReply(reply?.ephemeral ?? 'Saved.');
     }
     // 1v1 ranked: buttons, and the result form.

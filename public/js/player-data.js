@@ -64,6 +64,13 @@ export async function signUpTeam({ uid, eventId, team }) {
   invalidate(`event:${eventId}`);
 }
 
+// After the fixtures lock: the club pulls out for the rest of the event; its matches without a
+// result become forfeits (the bot records them). firestore.rules: managers, locked upcoming events.
+export async function withdrawMidEvent({ uid, eventId, entry }) {
+  await commit(uid, [{ type: 'update', path: `events/${eventId}/entries/${entry.id}`, before: entry, data: { withdrawnAt: serverTimestamp(), withdrawnBy: uid } }]);
+  invalidate(`event:${eventId}`);
+}
+
 export async function withdrawTeam({ uid, eventId, entry }) {
   await commit(uid, [{ type: 'delete', path: `events/${eventId}/entries/${entry.id}`, before: entry }]);
   invalidate(`event:${eventId}`);

@@ -60,7 +60,8 @@ export function eventRulesSections(e, { teams = 0 } = {}) {
     ]]);
   }
   sections.push(['Results & integrity', [
-    'Players on either team report the set scores on the match page. When a vote from each team agrees, the score goes live straight away.',
+    'Players on either team report the set scores (pick who won, then the set scores) in the Discord match thread or on the match page. When a vote from each team agrees, the score goes live straight away.',
+    'Can’t play a match? Press 🏳️ We forfeit on its card in #matches: the other team wins 2–0. A manager who has to pull the club out uses 🏳️ Withdraw in the Club hub: its matches left become forfeits. Only squad players (or stand-ins staff add to your roster before the start) can play.',
     'A captain (club manager) can confirm the other team’s score with one tap instead.',
     `Upload the full end-of-match screenshot (not cropped): ${flow?.auto ? 'the bot reads' : 'admins read'} every player’s stats from it. Players never type stats, and a match without a screenshot can’t count stats.`,
     flow?.auto ? '<b>This event runs without staff.</b> If only one team reports, their score stands after 10 minutes. If the scores don’t match, the screenshot decides after 15 minutes.' : flow ? `If the scores don’t match, or only one team reports, for ${flow.stuckMinutes} minutes, admins are called in and decide.` : 'If the scores don’t match, admins decide.',

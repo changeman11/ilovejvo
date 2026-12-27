@@ -24,17 +24,29 @@ On the JVO Discord (link in the bottom bar and the footer). The site also has a 
 ## How many players do we need?
 Each event sets **players per game** (for example 3v3) and how many **subs** a team may use. You'll see it as "3v3 · 2 subs" on the event page. A team can check in up to that many players (players per game + subs) for the event. Your club squad can still have up to 6 players.
 
+## Can someone fill in for a missing player?
+Only players **in your club squad** (or ones staff put on your team's roster for that event) can check in and play for you, up to the event's players per game + subs. Need a stand-in from outside your club? Ask staff **before the event starts**, so they can add them to your roster. Squads can't go above 6.
+
 ## How do I know the format of an event?
 Open the event and read its **📜 Event rules** section. It's written from that event's own settings: team size, best of how many sets, points per set, groups, finals, check-in and how results work. If it's there, it beats anything general in this FAQ.
 
 ## How does my club get into an event?
-When sign-ups are open, the club's manager presses **Sign up** on the event page. Sign-ups close **10 minutes before the start** (or when an admin locks them), and the fixtures are set **5 minutes before the start**. Admins can also add clubs themselves.
+Your club has to be **approved by staff first**, so register it a day or two before, not on the night. When sign-ups are open, the club's manager presses **Sign up** on the event page. Sign-ups close **10 minutes before the start** (or when an admin locks them), and the fixtures are set **5 minutes before the start**. Admins can also add clubs themselves.
 
 ## I don't have a club. Can I still play an event?
 If the event allows **solo sign-ups**, press **Sign up solo** on the event page. Admins put solo players into mix teams for that event only. Your own club (if you have one) doesn't change.
 
 ## When are fixtures made?
 For events with automatic fixtures, you can see the draft schedule as clubs sign up. It locks 5 minutes before the start and then doesn't change. Some events set the number of groups by how many clubs sign up (groups of about 4: up to 5 clubs play as one group, 6–9 make 2 groups, 10–13 make 3); the event's 📜 Event rules say so. Some events (like hand-made brackets) are filled in by the admins as rounds finish.
+
+## Where's the table for my group?
+On the event page: **Group tables** shows every group's table (the places that go through are highlighted), then **Group fixtures** and the **Finals** bracket. The Fixtures page has a **🏆 Groups & bracket** view too.
+
+## Our team can't play a match, or has to leave mid-event
+- **One match:** press **🏳️ We forfeit** on the match's card in #matches and type FORFEIT. The other team wins 2–0 (10–0 sets), and nobody needs a screenshot.
+- **The rest of the event:** the manager opens the Club hub → **Manager** → Event sign-ups → **🏳️ Withdraw**. Every match you haven't played becomes a forfeit within a couple of minutes; matches already played stay. Staff can do this for you too.
+
+Please don't just stop turning up: the other teams wait for you.
 
 ## What is check-in?
 Some events ask every player on the roster, **subs included**, to **check in once** at the start (✋ on the event page or your match page). A match opens when enough players from both teams have checked in. If you can't, ask a staff member to check you in. The bot pings everyone in #matches when it's time, and again 10 minutes later if you still haven't.
@@ -60,7 +72,7 @@ A manager hands the club to another squad member first (Club hub → Manager →
 In the **#matches** forum on Discord. Every match has its own post (named after the two clubs) with a status tag: 🟢 Live, ✅ Score in, 📸 Needs stats, 🏁 Done. Filter by tag to find yours. Each event also has a **📢 check-in & reminders** post.
 
 ## How do results get on the site?
-1. After the match, players from each team vote the set scores on the match page (or in the Discord match thread) and attach the end-of-match screenshot.
+1. After the match, players from each team press **Report score** (in the Discord match thread or on the match page), pick **who won**, type the set scores and attach the end-of-match screenshot. Typed the scores the wrong way round? They're turned round to match the winner you picked.
 2. When a home vote and an away vote agree, the score goes up straight away. A captain can also tap **✓ Confirm this score** on the other team's vote.
 3. Stats are read from the screenshot (by the bot or the admins), checked, then published.
 
@@ -68,7 +80,7 @@ In the **#matches** forum on Discord. Every match has its own post (named after 
 Open the match and press **🛠 Fix this result**. Send the right set scores, a screenshot or a note. If both teams send the same fix, it changes straight away; otherwise an admin looks at it.
 
 ## The bot says there's no screenshot (or it can't read it)
-Stats come from the **end-of-match screen** (the table with everyone's stats). Take a **full-screen screenshot** of it (Print Screen, Steam's F12, or Win+Shift+S over the whole game window) and **post it in the match thread** on Discord as a PNG or JPG: not a GIF, not a phone photo of your screen, not cropped. Or open the match on the site → **🛠 Fix this result** → add the screenshot. Best is the end-of-match screen with both teams side by side. The match details pop-up from the menu works too, as long as every player is in the picture (post two screenshots if you had to scroll), and don't crop it. The bot reads it within a few minutes. Until then, nobody gets stats or awards from that match, and the bot pings both teams every 15 minutes until it's sorted.
+Stats come from the **end-of-match screen** (the table with everyone's stats). Take a **full-screen screenshot** of it (Print Screen, Steam's F12, or Win+Shift+S over the whole game window) and **post it in the match thread** on Discord as a PNG or JPG: not a GIF, not a phone photo of your screen, not cropped. Or open the match on the site → **🛠 Fix this result** → add the screenshot. Best is the end-of-match screen with both teams side by side. The match details pop-up from the menu works too, as long as every player is in the picture (post two screenshots if you had to scroll), and don't crop it. The bot reads it within a few minutes. Until then, nobody gets stats or awards from that match. The bot reminds both teams up to **3 times** (every 15 minutes), then leaves it to staff. Forfeits (10–0 sets) don't need a screenshot.
 
 ## My stats are wrong or missing.
 Use **🛠 Fix this result** with a note, or ask an admin on Discord. Admins can fix stat lines and link your in-game name to your profile, so you're recognised automatically next time.

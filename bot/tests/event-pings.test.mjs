@@ -74,14 +74,19 @@ test('🎟️ Event Player: clubs in the event, roster subs and solos; not pre-l
   assert.equal(eventPlayerIds({ events: [ev({ status: 'finished' })], teams, players, now }).size, 0);
 });
 
-test('missing stats nudges: repeat every 15 minutes until fixed; a new unreadable screenshot warns straight away', async () => {
+test('missing stats nudges: every 15 minutes, at most 3; a new unreadable screenshot warns straight away; none for walkovers', async () => {
   const { statsNudgeDue, statsStillMissing, statsNudgeText } = await import('../src/logic/matches.js');
   const M = 60e3;
   const result = { sets: [{ home: 10, away: 5 }], statsStatus: 'pending', playerStats: {} };
   assert.equal(statsNudgeDue({ result, subs: [], thread: { doneAt: 0 }, now: 3 * M }), null, 'not before 5 minutes');
-  assert.deepEqual(statsNudgeDue({ result, subs: [], thread: { doneAt: 0 }, now: 6 * M }), { kind: 'noShot', n: 1 });
+  assert.deepEqual(statsNudgeDue({ result, subs: [], thread: { doneAt: 0 }, now: 6 * M }), { kind: 'noShot', n: 1, last: false });
   assert.equal(statsNudgeDue({ result, subs: [], thread: { doneAt: 0, nudges: 1, nudgedAt: 6 * M }, now: 15 * M }), null, 'waits 15 minutes');
-  assert.equal(statsNudgeDue({ result, subs: [], thread: { doneAt: 0, nudges: 7, nudgedAt: 0 }, now: 200 * M }).n, 8, 'no limit');
+  assert.equal(statsNudgeDue({ result, subs: [], thread: { doneAt: 0, nudges: 2, nudgedAt: 0 }, now: 200 * M }).last, true, 'the 3rd is the last');
+  assert.equal(statsNudgeDue({ result, subs: [], thread: { doneAt: 0, nudges: 3, nudgedAt: 0 }, now: 200 * M }), null, 'then it stops');
+  const walkover = { sets: [{ home: 10, away: 0 }, { home: 10, away: 0 }], statsStatus: 'pending', playerStats: {} };
+  assert.equal(statsNudgeDue({ result: walkover, subs: [], thread: { doneAt: 0 }, now: 60 * M }), null, '10-0 10-0: no screenshot needed');
+  assert.equal(statsStillMissing({ result: walkover, subs: [], thread: { doneAt: 0 }, now: 60 * M }), false);
+  assert.match(statsNudgeText({ kind: 'noShot', n: 3, last: true }, { ids: [] }), /last reminder/);
   const unread = { ...result, statsDraft: { shot: 'a.png', error: 'no stats table found' } };
   assert.equal(statsNudgeDue({ result: unread, subs: [], thread: { doneAt: 0, nudges: 3, nudgedAt: M }, now: 2 * M }).kind, 'unread', 'new screenshot: straight away');
   assert.equal(statsNudgeDue({ result: unread, subs: [], thread: { doneAt: 0, nudges: 3, nudgedAt: M, unreadNudged: 'a.png' }, now: 2 * M }), null);
@@ -123,4 +128,38 @@ test('several screenshots of one match: each team from the reading that has most
   assert.equal(m.lines.filter((x) => x.side === 1).length, 4);
   assert.equal(mergeReadings([{ error: 'x' }]).error, 'x');
   assert.deepEqual(shotsFor({ threadShots: ['c.png', 'd.gif'] }, [{ id: 'v', screenshotPaths: ['a.webp', 'b.png'] }]), ['a.webp', 'b.png', 'c.png']);
+});
+
+test('tourney-night fixes (2026-12-27): withdrawn after the lock, winner pick, missed agreements, conceding', async () => {
+  const { forfeitsDue } = await import('../src/withdrawals.js');
+  const { orientSets, missedAgreement, isWalkover, concededResult } = await import('../src/logic/matches.js');
+  const { forfeitSets } = await import('../src/site-rules/results.js');
+  const teams = new Map([['a', {}], ['b', {}], ['c', {}]]);
+  const event = { published: true, status: 'upcoming', fixturesLockedAt: 1, autoFixtures: 'once', teamIds: [] };
+  const fixtures = [{ id: 'f1', homeTeamId: 'a', awayTeamId: 'b' }, { id: 'f2', homeTeamId: 'c', awayTeamId: 'a' }, { id: 'f3', homeTeamId: 'b', awayTeamId: 'c' }];
+  const due = forfeitsDue({ event, fixtures, results: {}, entryIds: ['a', 'b', 'c'], teams, withdrawnIds: ['a'] });
+  assert.deepEqual(due.map((d) => [d.fixture.id, d.teamId]), [['f1', 'a'], ['f2', 'a']]);
+
+  const sets = [{ home: 6, away: 10 }, { home: 10, away: 4 }, { home: 5, away: 10 }]; // away won
+  assert.deepEqual(orientSets(sets, 'away'), { sets, flipped: false });
+  assert.deepEqual(orientSets(sets, 'home').sets, [{ home: 10, away: 6 }, { home: 4, away: 10 }, { home: 10, away: 5 }]);
+  assert.equal(orientSets(sets, undefined).flipped, false);
+
+  const b = { event: { id: 'e' }, season: { format: { bestOf: 3, pointsPerSet: 10, decidingSetPoints: 10, winBy: 2, cap: null } } };
+  const fx = { id: 'f1', homeTeamId: 'a', awayTeamId: 'b' };
+  const won = [{ home: 10, away: 5 }, { home: 10, away: 6 }];
+  const subs = [
+    { id: 'f1__p1', fixtureId: 'f1', teamId: 'a', sets: won, updatedAt: 2 },
+    { id: 'f1__p2', fixtureId: 'f1', teamId: 'b', sets: won, updatedAt: 1 },
+  ];
+  const r = missedAgreement({ b, fixture: fx, subs });
+  assert.deepEqual(r.confirmedBy, ['f1__p1', 'f1__p2']);
+  assert.equal(missedAgreement({ b, fixture: fx, subs: [subs[0], { ...subs[1], sets: [{ home: 5, away: 10 }, { home: 6, away: 10 }] }] }), null);
+
+  assert.equal(isWalkover({ sets: [{ home: 0, away: 10 }, { home: 0, away: 10 }] }), true);
+  assert.equal(isWalkover({ sets: [{ home: 0, away: 10 }, { home: 10, away: 8 }] }), false);
+  const c = concededResult({ fixture: fx, format: b.season.format, teamId: 'a', playerId: 'p1', forfeitSets });
+  assert.deepEqual(c.forfeit, { teamId: 'a' });
+  assert.equal(c.concededBy, 'p1');
+  assert.ok(c.sets.every((s) => s.home === 0 && s.away === 10));
 });
