@@ -4,7 +4,7 @@
 
 import { esc, fmtDay, fmtTime } from '../ui.js';
 import { zoneLabel, eventSubs } from '../rules/events.js';
-import { groupCount } from '../rules/autofix.js';
+import { groupCount, isAutoGroups } from '../rules/autofix.js';
 import { flowOf } from '../rules/flow.js';
 import { DEFAULT_FORMAT, DEFAULT_STANDINGS, SQUAD_MAX } from '../rules/defaults.js';
 
@@ -14,7 +14,7 @@ const TIEBREAK = { points: 'table points', wins: 'wins', setRatio: 'set ratio', 
 export function eventRulesSections(e, { teams = 0 } = {}) {
   const fmt = { ...DEFAULT_FORMAT, ...(e.matchFormat ?? {}) };
   const size = e.teamSize ?? fmt.teamSize;
-  const groups = groupCount(e);
+  const groups = groupCount(e, teams);
   const auto = e.autoFixtures ?? 'off';
   const ko = KO[e.finals?.type ?? 'none'];
   const flow = flowOf(e);
@@ -35,6 +35,7 @@ export function eventRulesSections(e, { teams = 0 } = {}) {
   ]]);
   if (auto !== 'off') {
     sections.push(['Fixtures', [
+      isAutoGroups(e) && !e.fixturesLockedAt ? `The number of groups follows how many teams sign up (groups of about 4): up to 5 teams play as one group, 6–9 make 2 groups, 10–13 make 3, 14–17 make 4. It’s fixed when the fixtures lock.${teams ? ` Right now: ${teams} team${teams === 1 ? '' : 's'}, ${groups > 1 ? `${groups} groups` : 'one group'}.` : ''}` : '',
       groups > 1
         ? `Teams are drawn into ${groups} groups (${e.groups?.draw === 'manual' ? 'placed by admins' : 'a random draw that keeps groups even; admins can place teams by hand'}). Everyone plays everyone in their group ${auto === 'double' ? 'twice (home and away)' : 'once'}.`
         : `Round robin: everyone plays everyone ${auto === 'double' ? 'twice (home and away)' : 'once'}.`,

@@ -1,7 +1,8 @@
 // Club sign-ups, self-adjusting fixtures, group stages and knockouts for an event. Pure functions.
 //
 // - Clubs sign themselves up (events/{id}/entries/{teamId}) until 10 minutes before the start.
-// - Groups (event.groups.count, 1 = no groups): teams are drawn into groups A, B, C... An admin can
+// - Groups (event.groups.count, 1 = no groups, 'auto' = set by how many teams are in, as
+//   suggestSetup() says: groups of about 4; fixed by the draw saved at the lock): teams are drawn into groups A, B, C... An admin can
 //   place teams by hand (event.groups.assign); everyone else is drawn automatically: a random draw
 //   that stays the same each time (worked out from the event and team ids), keeping groups even.
 // - With auto fixtures on, a round robin is worked out inside each group from whoever has signed up,
@@ -71,10 +72,19 @@ export function entrantIds(event, entries = []) {
 
 // ---------- Groups ----------
 
-export function groupCount(event) {
+// teamCount: how many teams are in (needed for count 'auto').
+export function groupCount(event, teamCount = 0) {
+  if (isAutoGroups(event)) {
+    // After the lock the saved draw decides, so the groups can't change afterwards.
+    const saved = Object.values(event.groups.assign ?? {}).map((l) => LETTERS.indexOf(l)).filter((i) => i >= 0);
+    if (event.fixturesLockedAt && saved.length) return Math.min(8, Math.max(...saved) + 1);
+    return suggestSetup(teamCount).groups;
+  }
   const n = Math.floor(Number(event?.groups?.count ?? 1));
   return Number.isFinite(n) ? Math.min(8, Math.max(1, n)) : 1;
 }
+
+export const isAutoGroups = (event) => event?.groups?.count === 'auto';
 
 // A number from text that's always the same for the same text (for a draw that doesn't change).
 function stableNumber(text) {
@@ -86,7 +96,7 @@ function stableNumber(text) {
 // { A: [teamIds], B: [...] }. Teams placed by hand (or saved at the lock) stay put; the rest are
 // drawn in a fixed random order into whichever group is smallest.
 export function drawGroups(event, teamIds) {
-  const n = groupCount(event);
+  const n = groupCount(event, teamIds.length);
   const letters = LETTERS.slice(0, n).split('');
   const groups = Object.fromEntries(letters.map((l) => [l, []]));
   const placed = event?.groups?.assign ?? {};
@@ -129,7 +139,7 @@ export function groupFixtures(event, groupsOrIds) {
 
 // How many matches the round robins make (for the Rule config hint).
 export function matchCount(event, teamCount) {
-  const n = groupCount(event);
+  const n = groupCount(event, teamCount);
   const legs = event?.autoFixtures === 'double' ? 2 : 1;
   let total = 0;
   for (let g = 0; g < n; g++) {
@@ -268,7 +278,7 @@ export function groupTables({ groups, groupFix, results, season }) {
 // }
 export function schedulePlan({ event, season, entries = [], fixtures = [], results = {}, now = Date.now() }) {
   const teamIds = entrantIds(event, entries);
-  const n = groupCount(event);
+  const n = groupCount(event, teamIds.length);
   const groups = drawGroups(event, teamIds);
   const letters = Object.keys(groups);
   const locked = isLocked(event, now);

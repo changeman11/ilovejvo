@@ -252,3 +252,17 @@ test('seeding map: places, first-round matches, projected then confirmed', () =>
   assert.deepEqual(map.seeds.map((s) => [s.teamId, s.confirmed]), [['t1', true], ['t4', true], ['t2', true], ['t5', true]]);
   assert.equal(seedingMap(ev({ finals: { type: 'none' } }), schedulePlan({ event: ev(), season, now: 0 })), null);
 });
+
+test('groups set by number of teams follow sign-ups, then stay as drawn at the lock', () => {
+  const auto = (extra = {}) => ev({ groups: { count: 'auto', draw: 'auto', assign: {} }, finals: { type: 'semis', semiBestOf: 3, finalBestOf: 5 }, ...extra });
+  const teams = (n) => Array.from({ length: n }, (_, i) => entry(`t${i}`, i));
+  const plan = (n, extra) => schedulePlan({ event: auto(extra), season, entries: teams(n), now: start - HOUR });
+  assert.equal(plan(5).groupCount, 1);
+  assert.equal(plan(5).virtual.filter((f) => !f.stage).length, 10);
+  assert.equal(plan(8).groupCount, 2);
+  assert.deepEqual(Object.values(plan(8).groups).map((g) => g.length), [4, 4]);
+  assert.equal(plan(11).groupCount, 3);
+  // After the lock the saved draw decides, even if a team drops out.
+  const assign = Object.fromEntries(Object.entries(plan(11).groups).flatMap(([l, ids]) => ids.map((id) => [id, l])));
+  assert.equal(plan(9, { fixturesLockedAt: start - 300000, groups: { count: 'auto', draw: 'auto', assign } }).groupCount, 3);
+});

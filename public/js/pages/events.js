@@ -379,7 +379,7 @@ export const eventPage = {
           </section>
           ${signups}
           ${checkins}
-          ${eventRulesHtml(e)}
+          ${eventRulesHtml(e, { teams: b.plan.teamIds.length })}
 
           ${groupStage}
           ${finalsSection}

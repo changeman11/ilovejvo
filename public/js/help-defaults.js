@@ -34,7 +34,7 @@ When sign-ups are open, the club's manager presses **Sign up** on the event page
 If the event allows **solo sign-ups**, press **Sign up solo** on the event page. Admins put solo players into mix teams for that event only. Your own club (if you have one) doesn't change.
 
 ## When are fixtures made?
-For events with automatic fixtures, you can see the draft schedule as clubs sign up. It locks at the start time and then doesn't change. Some events (like hand-made brackets) are filled in by the admins as rounds finish.
+For events with automatic fixtures, you can see the draft schedule as clubs sign up. It locks 5 minutes before the start and then doesn't change. Some events set the number of groups by how many clubs sign up (groups of about 4: up to 5 clubs play as one group, 6–9 make 2 groups, 10–13 make 3); the event's 📜 Event rules say so. Some events (like hand-made brackets) are filled in by the admins as rounds finish.
 
 ## What is check-in?
 Some events ask every player on the roster, **subs included**, to **check in once** at the start (✋ on the event page or your match page). A match opens when enough players from both teams have checked in. If you can't, ask a staff member to check you in. The bot pings everyone in #matches when it's time, and again 10 minutes later if you still haven't.

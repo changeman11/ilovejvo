@@ -67,6 +67,8 @@ Event → **Teams & rosters**. Clubs that signed up are listed under **Signed up
 In **Solo players**: tick players and **Make team from ticked**, or **Auto-group everyone** (teams of the event's size). **Break up** undoes a mix team. Mix teams only last for this event: players' own clubs don't change. Mix-team players can't vote on scores, so enter their results yourself.
 
 ## Groups
+**Groups → Set by number of teams** picks the number of groups from who signs up (groups of about 4: up to 5 teams = one group, 6–9 = 2, 10–13 = 3, 14–17 = 4); it's fixed at the lock. Pick a knockout that works for the smallest likely field (semi-finals need 4 teams).
+
 With groups on, the draw is automatic (random but fair) unless you place teams by hand in **Groups** and **Save groups**. **Re-draw everyone automatically** starts again. The full draw is saved at the lock.
 
 # Fixtures

@@ -9,7 +9,7 @@ import { WINNER_ROLE_PRESETS, winnerRoleName, isTallyEvent } from '../../rules/w
 import {
   EVENT_TYPES, EVENT_STATUSES, validateEvent, dateFromInputs, inputsFromDate, eventDateLabel,
 } from '../../rules/events.js';
-import { AUTO_MODES, FINALS_TYPES, GROUP_DRAWS, LETTERS, lockTime, signupsCloseTime, isLocked, schedulePlan, drawToSave, matchCount, groupCount, suggestSetup, suggestionText } from '../../rules/autofix.js';
+import { AUTO_MODES, FINALS_TYPES, GROUP_DRAWS, LETTERS, lockTime, signupsCloseTime, isLocked, schedulePlan, drawToSave, matchCount, groupCount, isAutoGroups, suggestSetup, suggestionText } from '../../rules/autofix.js';
 import { syncSchedules } from '../../admin-sync.js';
 import { FLOW_DEFAULTS, flowOf, eventPhase, liveSummary } from '../../rules/flow.js';
 import { zoneLabel } from '../../rules/events.js';
@@ -48,7 +48,7 @@ function groupSuggestion(e) {
     return '<p class="small" style="margin:0">💡 <b>Rough guide</b> (groups of about 4): 6–9 teams → 2 groups · 10–13 → 3 · 14–17 → 4 · 18–21 → 5 · up to 32 → 8. A suggestion appears here once teams are in.</p>';
   }
   const s = suggestSetup(teams, { double: e.autoFixtures === 'double' });
-  const same = groupCount(e) === s.groups && (e.finals?.type ?? 'none') === s.knockout;
+  const same = (isAutoGroups(e) || groupCount(e, teams) === s.groups) && (e.finals?.type ?? 'none') === s.knockout;
   return `<p class="small" style="margin:0">💡 <b>Suggested:</b> ${esc(suggestionText(teams, { double: e.autoFixtures === 'double' }))}.</p>
     ${same ? '<p class="small" style="margin:4px 0 0">✓ That’s what this event is set to.</p>'
       : `<button type="button" class="btn btn-sm" data-act="use-suggestion" data-groups="${s.groups}" data-knockout="${s.knockout}" style="margin-top:6px">Use suggestion</button>`}`;
@@ -57,12 +57,13 @@ function groupSuggestion(e) {
 // "12 teams in 3 groups: 18 matches (everyone plays everyone: 66)", for the Rule config.
 function groupHint(e) {
   const teams = page?.b?.plan?.teamIds?.length ?? 0;
-  const n = groupCount(e);
+  const n = groupCount(e, teams);
+  if (isAutoGroups(e) && !teams) return 'Groups follow how many teams are in: up to 5 → one group, 6–9 → 2 groups, 10–13 → 3, 14–17 → 4 (groups of about 4). Fixed at the lock.';
   if (!teams) return n > 1 ? `Teams are split into ${n} groups; each group plays its own round robin.` : 'Everyone plays everyone.';
   const all = matchCount({ ...e, groups: { count: 1 } }, teams);
   return n > 1
-    ? `${teams} teams in ${n} groups: ${matchCount(e, teams)} group matches (everyone plays everyone would be ${all}).`
-    : `${teams} teams: ${all} matches.`;
+    ? `${isAutoGroups(e) ? 'Set by number of teams. Now: ' : ''}${teams} teams in ${n} groups: ${matchCount(e, teams)} group matches (everyone plays everyone would be ${all}).`
+    : `${isAutoGroups(e) ? 'Set by number of teams. Now: one group, ' : ''}${teams} teams: ${all} matches.`;
 }
 
 // The event form (redone 2026-11-21 to read like a form for people): named sections, short
@@ -107,7 +108,7 @@ function detailsHtml(e) {
         </div>
         <label class="field"><span>Fixtures</span><select name="autoFixtures">${Object.entries(AUTO_MODES).map(([k, v]) => opt(k, v, e.autoFixtures ?? 'off')).join('')}</select></label>
         <div class="field-row">
-          <label class="field"><span>Groups</span><select name="groupCount">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => opt(n, n === 1 ? 'No groups' : `${n} groups`, e.groups?.count ?? 1)).join('')}</select></label>
+          <label class="field"><span>Groups</span><select name="groupCount">${opt('auto', 'Set by number of teams', e.groups?.count ?? 1)}${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => opt(n, n === 1 ? 'No groups' : `${n} groups`, e.groups?.count ?? 1)).join('')}</select></label>
           <label class="field"><span>Group draw</span><select name="groupDraw">${Object.entries(GROUP_DRAWS).map(([k, v]) => opt(k, v, e.groups?.draw ?? 'auto')).join('')}</select></label>
         </div>
         <p class="muted small group-hint adm-note">${esc(groupHint(e))}</p>
@@ -191,7 +192,7 @@ function readDetails(form) {
     solos: form.querySelector('[name=solos]')?.checked ?? false,
     matchThreads: form.querySelector('[name=matchThreads]')?.checked ?? true,
     // Groups: count and how teams are drawn. Teams already placed (Teams tab, or saved at the lock) stay placed.
-    groups: { count: Number(val('groupCount')) || 1, draw: val('groupDraw') || 'auto', assign: page.existing?.groups?.assign ?? {} },
+    groups: { count: val('groupCount') === 'auto' ? 'auto' : Number(val('groupCount')) || 1, draw: val('groupDraw') || 'auto', assign: page.existing?.groups?.assign ?? {} },
     signupUrl: val('signupUrl').trim() || null,
     streamUrl: val('streamUrl').trim() || null,
     status: val('status'),
@@ -252,7 +253,7 @@ function solosPanel() {
 function groupsPanel() {
   const { b, people } = page;
   const e = b.event;
-  const n = groupCount(e);
+  const n = b.plan.groupCount;
   if (n < 2) return '';
   const letters = LETTERS.slice(0, n).split('');
   const assign = e.groups?.assign ?? {};
@@ -409,7 +410,7 @@ function scheduleSettingsHtml() {
   else lockLine = 'This event has no start time, so it won’t lock by itself. Set a date and time on Details, or lock it yourself.';
   const auto = e.autoFixtures && e.autoFixtures !== 'off';
   const rules = [
-    groupCount(e) > 1 ? `${groupCount(e)} groups` : 'No groups',
+    (isAutoGroups(e) ? 'Groups by number of teams: ' : '') + (page.b.plan.groupCount > 1 ? `${page.b.plan.groupCount} groups` : 'No groups'),
     AUTO_MODES[e.autoFixtures ?? 'off'],
     FINALS_TYPES[finals.type ?? 'none'],
     e.signups ? 'clubs sign themselves up' : 'admins add teams',
@@ -418,7 +419,7 @@ function scheduleSettingsHtml() {
     <section class="panel">
       <div class="section-head"><h3>Automatic fixtures</h3><a href="${urls.adminEvent(e.id, 'details')}" data-link>Change</a></div>
       <p class="small" style="margin-top:0">${esc(rules)}</p>
-      ${(() => { const n = page.b.plan.teamIds.length; const s = suggestSetup(n); return n >= 6 && s.groups !== groupCount(e) ? `<p class="small">💡 For ${n} teams we suggest ${s.groups === 1 ? 'no groups' : `${s.groups} groups`} (${esc(suggestionText(n))}). <a href="${urls.adminEvent(e.id, 'details')}" data-link>Change</a></p>` : ''; })()}
+      ${(() => { const n = page.b.plan.teamIds.length; const s = suggestSetup(n); return n >= 6 && !isAutoGroups(e) && s.groups !== page.b.plan.groupCount ? `<p class="small">💡 For ${n} teams we suggest ${s.groups === 1 ? 'no groups' : `${s.groups} groups`} (${esc(suggestionText(n))}). <a href="${urls.adminEvent(e.id, 'details')}" data-link>Change</a></p>` : ''; })()}
       <p class="small">${auto ? '<span class="live-dot" aria-hidden="true"></span> Updates live as clubs join or leave. ' : ''}<b>${esc(lockLine)}</b> ${page.b.plan.teamIds.length} team${page.b.plan.teamIds.length === 1 ? '' : 's'} in.</p>
       ${['semis', 'quarters'].includes(finals.type) && !finals.thirdPlace ? `<p class="small">🥉 No 3rd place match yet. <button class="btn btn-sm btn-primary" type="button" data-act="add-third">Add 3rd place match</button> (the two semi-final losers; it's saved as soon as both semis have a score, so you can enter its score and stats).</p>` : ''}
       <div class="actions">
