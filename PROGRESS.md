@@ -20,6 +20,8 @@ Newest first. Each work session adds an entry: what changed, deployed or not, wh
 
 ## Log
 
+- **2026-12-27 (Claude):** Assistant admin account so the owner doesn't have to sign in: `tools/agent/admin.mjs` (get/list/query/update/set/delete, `--dry`), own Firebase account `claude-admin@users.ilovejvo.com` (uid `7Eqcpj2GcvRFSxi8MSMgBjBDZ0v2`, created; password in git-ignored `tools/agent/.env`). Saves are stamped and audited like the site's. Tested on the emulators with the real rules. **Waiting on the owner:** add `/admins/7Eqcpj2GcvRFSxi8MSMgBjBDZ0v2` in the Firebase console.
+
 - **2026-12-27 (Claude):** Handover refreshed for picking the project up in another harness (T3 Code): HANDOVER.md "Start here" (state, commands, what not to do, open items), AGENTS.md made harness-neutral. No code changes.
 
 - **2026-12-18 (Claude):** Home court character saved to the player's account (`players.character`, picture name or null = take turns; `characters.js` reads it when signed in and saves on pick; rules allow it in the owner's profile edit). Still saved on the device too. FAQ "Your character" added. Tested in the emulator (new device gets the account's pick).

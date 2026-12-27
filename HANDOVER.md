@@ -34,6 +34,11 @@ The stats reader was retrained on 12 Dec 2026 for the game's new screens (rank s
   (real bot code, real rules, local data). Stats reader lab: `scripts/ocr-lab/` (`collect.mjs`, `live-check.mjs`,
   `learn-names.mjs`, `one.mjs <picture>`).
 
+**Acting as admin without the owner.** `node tools/agent/admin.mjs` signs in as the assistant's own admin account
+(`claude-admin@users.ilovejvo.com`; password only in git-ignored `tools/agent/.env`, never print it) and reads or
+changes live data through the normal rules, audited. Preview changes with `--dry`; say what changed. It only works
+while `/admins/7Eqcpj2GcvRFSxi8MSMgBjBDZ0v2` exists (the owner adds/removes it). The `.env` is on the owner's PC only.
+
 **Things an assistant must not do.** Type passwords to sign in (the owner signs in; an admin session already open in
 their browser can be used for admin pages), change `/admins` (the owner does that in the Firebase console, apart from
 the bot-managed Staff-role entries), put secrets in code, chat or commits, or add anything that costs money.
