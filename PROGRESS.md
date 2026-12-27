@@ -20,6 +20,8 @@ Newest first. Each work session adds an entry: what changed, deployed or not, wh
 
 ## Log
 
+- **2026-12-27 (Claude):** **Groups set by number of teams** (`groups.count: 'auto'`, `groupCount(event, teamCount)` uses `suggestSetup()`; after the lock the saved draw decides): event form option "Set by number of teams", event rules text, FAQ, admin guide, test. Site deployed (sw v122), bot uploaded. Created **2027 DEBUT TOURNEY - 5v5** (`r7kDj2DZEppkMxFioYmd`, Sat 9 Jan 2027 7pm AEDT, 5v5 + 1 sub, auto groups, semis + 3rd place + Bo5 final, run without staff, tally winner role, runner-up role, featured; TOURNAMENT 3 unfeatured). Announced in #announcements with @Community (owner OK'd) + 24 h poll 5v5 vs 6v6 court. Looked through staff pings on the Launch Cup / T2 / T3 nights: findings in the chat, fixes not started.
+
 - **2026-12-27 (Claude):** Assistant admin account so the owner doesn't have to sign in: `tools/agent/admin.mjs` (get/list/query/update/set/delete, `--dry`), own Firebase account `claude-admin@users.ilovejvo.com` (uid `7Eqcpj2GcvRFSxi8MSMgBjBDZ0v2`, created; password in git-ignored `tools/agent/.env`). Saves are stamped and audited like the site's. Tested on the emulators with the real rules. Owner added `/admins/7Eqcpj2GcvRFSxi8MSMgBjBDZ0v2`; `whoami` confirms admin access on live.
 
 - **2026-12-27 (Claude):** Handover refreshed for picking the project up in another harness (T3 Code): HANDOVER.md "Start here" (state, commands, what not to do, open items), AGENTS.md made harness-neutral. No code changes.
