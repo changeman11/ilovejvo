@@ -1,8 +1,8 @@
 # Instructions for AI assistants (ChatGPT / Codex, Claude, any other)
 
-This project is worked on by **two assistants in turn** (Claude and ChatGPT). To stay in sync:
+This project is worked on by AI assistants in turn (Claude, ChatGPT/Codex, in whichever harness the owner uses: Claude Code, T3 Code...). To stay in sync:
 
-1. **Before starting:** read `PROGRESS.md` (current status), then `CLAUDE.md` (the project rulebook: design decisions, constraints, every feature and where it lives), then `HANDOVER.md` if you're new. Run `git pull`, then `git status` and `git log -15 --oneline`. The shared repository is https://github.com/changeman11/ilovejvo (`main`).
+1. **Before starting:** read `PROGRESS.md` (current status), then `CLAUDE.md` (the project rulebook: design decisions, constraints, every feature and where it lives), then `HANDOVER.md` if you're new (its "Start here" section has the day-to-day commands and the things not to do). Run `git pull`, then `git status` and `git log -15 --oneline`. The shared repository is https://github.com/changeman11/ilovejvo (`main`).
    - If there are uncommitted changes you didn't make, ask the owner before touching them.
 2. **While working:** follow `CLAUDE.md`. In short:
    - plain-language explanations for the owner

@@ -20,6 +20,8 @@ Newest first. Each work session adds an entry: what changed, deployed or not, wh
 
 ## Log
 
+- **2026-12-27 (Claude):** Handover refreshed for picking the project up in another harness (T3 Code): HANDOVER.md "Start here" (state, commands, what not to do, open items), AGENTS.md made harness-neutral. No code changes.
+
 - **2026-12-18 (Claude):** Home court character saved to the player's account (`players.character`, picture name or null = take turns; `characters.js` reads it when signed in and saves on pick; rules allow it in the owner's profile edit). Still saved on the device too. FAQ "Your character" added. Tested in the emulator (new device gets the account's pick).
 
 - **2026-12-17 (Claude):** Club roles and the Captain role are pingable (`mentionable`): new ones made that way, older ones switched on by the bot (`club-roles.js`; `editRole` takes `mentionable`). All 24 checked on Discord. FAQ updated.

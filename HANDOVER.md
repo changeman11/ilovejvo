@@ -2,7 +2,45 @@
 
 For anyone (person or AI assistant) picking up this project. Read this, then **`CLAUDE.md`** (the detailed rulebook and feature log), then **`PROGRESS.md`** (what's happening right now).
 
-**Live site:** https://i-love-jvo.web.app · **Folder/package name:** `jvo-hub` · **Written:** 2026-10-24
+**Live site:** https://i-love-jvo.web.app · **Folder/package name:** `jvo-hub` · **Written:** 2026-10-24 · **Brought up to date:** 2026-12-27
+
+---
+
+## Start here (2026-12-27): picking the project up in another harness
+
+The owner may continue in any AI coding harness (T3 Code, Claude Code, Codex...). Nothing here depends on one:
+the rulebook is `CLAUDE.md`, `AGENTS.md` points to it, and `PROGRESS.md` is the newest-first log. Read those three,
+then this file. What a newcomer would otherwise have to work out:
+
+**State of play.** Everything is committed and pushed to `main`; the live site and the bot run the latest commit.
+Events run themselves now: the bot locks fixtures, opens the finals (`bot/src/event-keeper.js`) and, for events with
+"Run without staff" on, referees no-shows, disputes and flipped scores and publishes clear stats (`bot/src/referee.js`).
+The stats reader was retrained on 12 Dec 2026 for the game's new screens (rank shields, light-theme pop-up, MVP badge).
+`npm test` runs 317 tests (site rules and bot).
+
+**Day-to-day commands (Windows, from the project folder).**
+- Deploy the site: bump `CACHE` in `public/sw.js` first (edit it with a tool that writes plain UTF-8: PowerShell's
+  `Set-Content` once added a byte-order mark), run `node tools/check-live.mjs`, then
+  `firebase.cmd deploy --only hosting --project prod` (add `,firestore:rules` when the rules changed).
+- Upload the bot: in PowerShell, `cd bot; npm run upload` (`bot/deploy/upload.ps1`; the server address and SSH key
+  path are in the git-ignored `bot/deploy/upload.local.json`). **First check no pickup game is running**: the
+  public doc `pickupMeta/live` must have an empty `matches` list, or players in a ready check or draft lose it.
+- Shared rules: files in `public/js/rules/` that the bot uses are copied with `node scripts/sync-bot-rules.mjs`
+  (a test fails if the copies drift).
+- Posting to Discord as the bot (announcements etc.): a small Node script that reads `DISCORD_TOKEN` and `GUILD_ID`
+  from `bot/.env` and calls the Discord REST API. Never print the token. #announcements and the @Community ping are
+  only used when the owner asks.
+- Test a whole event safely: `firebase emulators:exec --only auth,firestore --project demo-jvo-hub "node scripts/rehearsal/night.mjs"`
+  (real bot code, real rules, local data). Stats reader lab: `scripts/ocr-lab/` (`collect.mjs`, `live-check.mjs`,
+  `learn-names.mjs`, `one.mjs <picture>`).
+
+**Things an assistant must not do.** Type passwords to sign in (the owner signs in; an admin session already open in
+their browser can be used for admin pages), change `/admins` (the owner does that in the Firebase console, apart from
+the bot-managed Staff-role entries), put secrets in code, chat or commits, or add anything that costs money.
+
+**Open items.** MVPs from before 12 Dec were the winners' top scorer, not the game's MVP badge (the owner said "not
+now" to re-checking them). The bot runs on AWS new-account credits: check Billing → Credits from time to time.
+Older notes in this file (sections 1-11) are from October; where they disagree with `CLAUDE.md` or `PROGRESS.md`, those win.
 
 ---
 
@@ -232,10 +270,10 @@ The schema is enforced by `firestore.rules`, and the sample data is in `seed/sam
 
 ## 8. What works, known issues, unfinished
 
-**Works (deployed and tested; details in `CLAUDE.md`):** everything in §1. All **179 unit tests** pass (`npm test`).
+**Works (deployed and tested; details in `CLAUDE.md`):** everything in §1. All **317 tests** pass (`npm test`, 2026-12-27).
 
 **Known limits / issues:**
-- **No server.** Saving fixtures at the lock (10 minutes before the start) and saving the finals and their opening time need **an admin with the site open** at those moments.
+- ~~**No server.**~~ Fixed (2026-11-28): the bot's event keeper locks fixtures and opens the finals, so no admin needs to be online.
 - **Rules can't check everything.** "One match at a time per team" is checked by the site, not the database rules. Squad size (6) is checked by the app only.
 - **Mix teams.** Their players can't vote on results, so admins enter those.
 - **OCR.** The game's right-hand stats table is cut off at ace/dig on 16:9 screens.
