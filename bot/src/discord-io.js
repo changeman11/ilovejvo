@@ -435,6 +435,12 @@ export async function setupDiscord(client, config, log = console) {
         const out = files.length ? { ...message, attachments: [], files: files.map((f) => ({ attachment: f.data, name: f.name })) } : message;
         await thread.messages.edit(messageId, out);
       },
+      // A poll's votes: { ended, votes: [n per answer, in order] } (after-event.js).
+      async pollVotes(threadId, messageId) {
+        const poll = (await (await channelFor(threadId)).messages.fetch({ message: messageId, force: true })).poll;
+        if (!poll) return null;
+        return { ended: Boolean(poll.resultsFinalized), votes: [...poll.answers.values()].sort((x, y) => x.id - y.id).map((a) => a.voteCount) };
+      },
       async deleteThread(threadId) {
         const thread = await channelFor(threadId).catch(() => null);
         if (thread) await thread.delete('Cleared from the I<3JVO bot panel');

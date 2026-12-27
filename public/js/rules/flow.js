@@ -155,6 +155,36 @@ export function matchState(b, f, now) {
   return { state: 'open', since, stuck, votes: votes.status };
 }
 
+// When a match opened for play (ms), worked out afterwards from the saved data the same way as
+// `since` above; null when nothing says so. Predictions use it: a pick made later doesn't count.
+export function openedAt(b, f) {
+  const flow = flowOf(b.event);
+  const start = startAt(b.event);
+  if (!flow) return start;
+  const fixtures = realFixtures(b);
+  let at = start ?? 0;
+  if (isKo(f)) {
+    const group = fixtures.filter((x) => !isKo(x));
+    if (group.length) at = Math.max(at, finalsOpenAt(b.event, Math.max(start ?? 0, ...group.map((x) => resultAt(b, x)))) ?? 0);
+  }
+  for (const teamId of [f.homeTeamId, f.awayTeamId]) {
+    const mine = fixtures.filter((x) => x.homeTeamId === teamId || x.awayTeamId === teamId).sort(playOrder);
+    for (const x of mine) {
+      if (x.id === f.id) break;
+      at = Math.max(at, resultAt(b, x));
+    }
+  }
+  if (f.startedAt) return Math.max(at, f.startedAt);
+  if (flow.readyUp === true) {
+    const r = readyState(b, f);
+    if (r.home.length >= r.need && r.away.length >= r.need) return Math.max(at, r.home[r.need - 1].at ?? 0, r.away[r.need - 1].at ?? 0);
+    // Played without enough check-ins (staff entered it): the first sign of play.
+    const signs = [...(b.submissions ?? []).filter((s) => s.fixtureId === f.id).map((s) => s.createdAt ?? s.updatedAt), resultAt(b, f)].filter(Boolean);
+    return signs.length ? Math.max(at, Math.min(...signs)) : at || null;
+  }
+  return at || null;
+}
+
 // Everything the Live panels need for one event, or null when it isn't running:
 // { phase..., open: [f], recent: [f] (newest first), stuck: [{ f, why }] }
 export function liveSummary(b, now) {

@@ -8,11 +8,17 @@
 // Every change also gets an audit log entry naming the staff member.
 // Remembered in the store's meta: staffDesk = { [shortId]: { key, messageId, print } }.
 //
+// 🙋 Call staff on a match card (matches.js) lands here too: one card per match, pinging Staff once.
+// tellMatch(threadId, text): posts a line in the match's own post (set by index.js).
+//
 // io: { post(body) -> messageId, edit(messageId, body), remove(messageId) } (discord-io.js deskIo)
 // site: SiteReader. rest: the bot's FirestoreRest.
+import { addCall, callCard } from './logic/staff-calls.js';
 import { deskCards, deskMessage, shortKey, cardPrint } from './logic/staff-desk.js';
+import { esc } from './views.js';
 
 const RECENT_DAYS = 45;
+const CALL_HOURS = 24; // a 🙋 call nobody closed is dropped after a day
 
 export class StaffDesk {
   constructor({ io, site, rest, store, config, log = console, now = () => Date.now() }) {
@@ -64,7 +70,7 @@ export class StaffDesk {
     const needPeople = pendingTeams.length || fixes.length;
     const [teams, players] = needPeople ? await Promise.all([this.site.list('teams'), this.site.list('players')]) : [[], []];
     return {
-      pendingTeams, characters, fixes, statsWaiting,
+      pendingTeams, characters, fixes, statsWaiting, calls: this.callCards(),
       teams: new Map(teams.map((d) => [d.id, d.data])),
       players: new Map(players.map((d) => [d.id, d.data])),
       siteUrl: this.config.siteUrl,
@@ -72,7 +78,83 @@ export class StaffDesk {
     };
   }
 
+  // ---------- 🙋 Call staff (logic/staff-calls.js) ----------
+  // Kept in the private staffCalls/{matchDocId} (firestore.rules: staff and the bot only). Never in the
+  // store's meta: that's public, and players write about each other here.
+  async loadCalls() {
+    if (!this.calls) this.calls = Object.fromEntries((await this.rest.list('staffCalls')).map((d) => [d.id, d.data]));
+    return this.calls;
+  }
+
+  async saveCall(id, call) {
+    await this.rest.commit([call ? { path: `staffCalls/${id}`, data: call } : { delete: `staffCalls/${id}` }]);
+    if (call) this.calls[id] = call; else delete this.calls[id];
+  }
+
+  callCards() {
+    return Object.entries(this.calls ?? {}).filter(([, c]) => this.now() - (c.items.at(-1)?.at ?? 0) < CALL_HOURS * 3600e3)
+      .map(([id, c]) => [`call:${id}`, callCard(c, c)]);
+  }
+
+  // A player's call: one card per match, posted (and pinging Staff) or updated straight away.
+  // info: { docId, eventId, fixtureId, title, threadUrl, resultUrl, threadId, reason, note, user, playerName, teamName }
+  // -> { dupe, takenBy }
+  call(info) {
+    const run = this.chain.then(async () => {
+      const calls = await this.loadCalls();
+      const { call, ping, dupe } = addCall(calls, info, this.now());
+      Object.assign(call, { title: info.title, threadUrl: info.threadUrl ?? '', resultUrl: info.resultUrl ?? '', threadId: info.threadId ?? null });
+      if (dupe) return { dupe: true, takenBy: call.takenBy ?? null };
+      const key = `call:${info.docId}`;
+      const sid = shortKey(key);
+      const card = callCard(call, call);
+      const desk = { ...(this.store.getMeta('staffDesk') ?? {}) };
+      const roles = ping ? (this.config.staffRoleIds ?? []).slice(0, 3) : [];
+      const body = { ...deskMessage(card, sid), ...(roles.length ? { content: roles.map((r) => `<@&${r}>`).join(' '), allowed_mentions: { roles } } : {}) };
+      // A new ping needs a new message (edits don't notify): the old card makes way for it.
+      const old = desk[sid];
+      let messageId = old?.messageId;
+      if (!old || ping) {
+        messageId = await this.io.post(body);
+        if (old) await this.io.remove(old.messageId).catch(() => {});
+      } else await this.io.edit(old.messageId, body);
+      desk[sid] = { key, messageId, ...remembered(key, card) };
+      await this.saveCall(info.docId, call);
+      await this.store.setMeta('staffDesk', desk);
+      this.log.info?.(`[staff desk] call (${info.reason}) from ${info.playerName ?? info.user.name}: ${info.title}`);
+      return { dupe: false, takenBy: call.takenBy ?? null };
+    });
+    this.chain = run.catch((err) => this.log.warn('[staff desk] call:', err.message));
+    return run;
+  }
+
+  // 👀 I'm on it: the card says who, and so does the match's post.
+  async take(sid, user) {
+    const desk = { ...(this.store.getMeta('staffDesk') ?? {}) };
+    const calls = await this.loadCalls();
+    const entry = desk[sid];
+    const id = entry?.key.startsWith('call:') ? entry.key.slice(5) : null;
+    if (!id || !calls[id]) return { reply: 'That one is already sorted.' };
+    if (calls[id].takenBy) return { reply: `${calls[id].takenBy} is already on it.` };
+    await this.saveCall(id, { ...calls[id], takenBy: String(user.name).slice(0, 60) });
+    const card = callCard(calls[id], calls[id]);
+    desk[sid] = { ...entry, ...remembered(entry.key, card) };
+    await this.store.setMeta('staffDesk', desk);
+    this.cards?.set(entry.key, card);
+    await this.tellMatch?.(calls[id].threadId, `👀 **${esc(calls[id].takenBy)}** from staff is on it.`);
+    return { done: 'taken', body: { ...deskMessage(card, sid), content: '' } };
+  }
+
+  async closeCall(id, user) {
+    const call = (await this.loadCalls())[id];
+    if (call) await this.saveCall(id, null);
+    if (call) await this.tellMatch?.(call.threadId, `✅ Staff (${esc(String(user.name))}) marked this as sorted. Still need help? Press **🙋 Call staff** again.`);
+    return '✅ Sorted';
+  }
+
   async syncNow() {
+    await this.loadCalls();
+    for (const [id, c] of Object.entries(this.calls)) if (this.now() - (c.items.at(-1)?.at ?? 0) >= CALL_HOURS * 3600e3) await this.saveCall(id, null);
     this.data = await this.gather();
     const cards = deskCards(this.data);
     this.cards = cards;
@@ -82,22 +164,22 @@ export class StaffDesk {
     for (const [sid, entry] of Object.entries(desk)) {
       if (cards.has(entry.key)) continue;
       if (entry.key === 'stats') await this.io.remove(entry.messageId).catch(() => {});
-      else await this.io.edit(entry.messageId, deskMessage(entry.card ?? { embed: { title: entry.title ?? 'Done' } }, sid, { text: '✔️ Dealt with on the site' })).catch(() => {});
+      else await this.io.edit(entry.messageId, deskMessage(entry.card ?? { embed: { title: entry.title ?? 'Done' } }, sid, { text: entry.key.startsWith('call:') ? '⌛ Closed by itself after a day' : '✔️ Dealt with on the site' })).catch(() => {});
       delete desk[sid];
       changed = true;
     }
     // New and changed cards.
     for (const [key, card] of cards) {
       const sid = shortKey(key);
-      const print = cardPrint(card);
+      const { print } = remembered(key, card);
       const entry = desk[sid];
       if (!entry) {
         const messageId = await this.io.post(deskMessage(card, sid));
-        desk[sid] = { key, messageId, print, card: { embed: { title: card.embed.title, description: card.embed.description } } };
+        desk[sid] = { key, messageId, ...remembered(key, card) };
         changed = true;
       } else if (entry.print !== print) {
         await this.io.edit(entry.messageId, deskMessage(card, sid)).catch(() => {});
-        desk[sid] = { ...entry, print, card: { embed: { title: card.embed.title, description: card.embed.description } } };
+        desk[sid] = { ...entry, ...remembered(key, card) };
         changed = true;
       }
     }
@@ -110,7 +192,7 @@ export class StaffDesk {
   async button(customId, user) {
     if (!user.isStaff) return { reply: 'Only staff can use these.' };
     const [, choice, sid] = customId.split(':');
-    const run = this.chain.then(() => this.decide(choice === 'yes', sid, user));
+    const run = this.chain.then(() => (choice === 'take' ? this.take(sid, user) : this.decide(choice === 'yes', sid, user)));
     this.chain = run.catch(() => {});
     return run;
   }
@@ -124,6 +206,7 @@ export class StaffDesk {
     try {
       if (kind === 'team') text = await this.decideTeam(rest, yes, user);
       else if (kind === 'char') text = await this.decideCharacter(rest, yes, user);
+      else if (kind === 'call') text = await this.closeCall(rest, user);
       else if (kind === 'fix') text = await this.decideFix(rest, yes, user);
       else return { reply: 'Nothing to do on this card.' };
     } catch (err) {
@@ -198,6 +281,12 @@ export class StaffDesk {
     ], user);
     return `✅ Score changed to ${fix.sets.map((x) => `${x.home}–${x.away}`).join(', ')}`;
   }
+}
+
+// What the (public) store keeps about a card, to show it as done later. A call's text stays private.
+function remembered(key, card) {
+  const secret = key.startsWith('call:');
+  return { print: secret ? shortKey(cardPrint(card)) : cardPrint(card), card: { embed: { title: card.embed.title, ...(secret ? {} : { description: card.embed.description }) } } };
 }
 
 function newId() {

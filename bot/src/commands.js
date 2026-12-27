@@ -21,6 +21,7 @@ export function commandList(config) {
       ]
     : [];
   return [
+    ...(config.matchThreads ? [{ name: 'mymatch', description: 'Your next match: who you play, if it’s ready, where the post is, and your group table' }] : []),
     { name: 'queue', description: "See who's ready for a pickup game" },
     {
       name: 'elo',

@@ -192,7 +192,7 @@ test('nothing before the event starts; then a thread per open match, pinging bot
   for (const id of [ids.a1, ids.a2, ids.b1, ids.b2]) assert.ok(card.content.includes(`<@${id}>`), 'everyone is pinged');
   assert.deepEqual(card.allowedMentions.users.sort(), [ids.a1, ids.a2, ids.b1, ids.b2].sort());
   assert.match(card.embeds[0].fields[0].value, /👑 <@100000000000000001>/, 'the captain is marked');
-  assert.deepEqual(card.components[0].components.map((b) => b.label), ['Report score', 'We forfeit', 'Match page']);
+  assert.deepEqual(card.components[0].components.map((b) => b.label), ['Report score', 'We forfeit', 'Call staff', 'Match page']);
   const saved = w.db.get('matchThreads/night__f1');
   assert.equal(saved.status, 'open');
   assert.equal(saved.url, 'https://discord.com/channels/555555555555555555/th1');
@@ -247,7 +247,7 @@ test('votes in Discord: saved like the site does, then the score goes live when 
   // The card shows the final score, then the thread closes 15 minutes later.
   await w.matches.sync();
   assert.match(lastCard(w.io).embeds[0].description, /Reef Raiders win 2–0/);
-  assert.equal(lastCard(w.io).components[0].components.length, 1, 'only the match page link is left');
+  assert.deepEqual(lastCard(w.io).components[0].components.map((b) => b.label), ['Call staff', 'Match page'], 'no more reporting');
   assert.ok(w.io.posts.some((p) => /Final: Reef Raiders 2–0 Tasman Tide/.test(p.message.content)));
   assert.equal(w.db.get('matchThreads/night__f1').status, 'done');
   w.clock.t += 16 * MIN;

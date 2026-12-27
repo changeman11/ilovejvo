@@ -6,6 +6,7 @@
 //   char:<key>               a community character waiting      ✅ Approve / ❌ Deny
 //   fix:<eventId>/<fixId>    an open result fix                 ✅ Use this score (if it has one) / ❌ Close
 //   stats                    how many matches wait for a stats check (link only)
+//   call:<matchDocId>        a player pressed 🙋 Call staff   👀 I'm on it / ✅ Sorted (staff-calls.js)
 
 const clean = (s, n = 200) => String(s ?? '').replace(/[*_`~|>]/g, '').replace(/@(everyone|here)/gi, '@​$1').slice(0, n);
 const score = (sets) => (sets ?? []).map((x) => `${x.home}–${x.away}`).join(', ') || '—';
@@ -84,6 +85,9 @@ export function deskCards(data) {
     });
   }
 
+  // Players waiting for a person, first in mind on the night.
+  for (const [key, card] of data.calls ?? []) cards.set(key, card);
+
   if (data.statsWaiting > 0) {
     cards.set('stats', {
       embed: {
@@ -107,9 +111,11 @@ export function shortKey(key) {
 // The Discord message for a card. done: { text } once it's been dealt with (buttons removed).
 export function deskMessage(card, sid, done = null) {
   const buttons = [];
+  if (!done && card.take) buttons.push({ type: 2, style: 1, label: card.take, custom_id: `desk:take:${sid}` });
   if (!done && card.yes) buttons.push({ type: 2, style: 3, label: card.yes, custom_id: `desk:yes:${sid}` });
   if (!done && card.no) buttons.push({ type: 2, style: 4, label: card.no, custom_id: `desk:no:${sid}` });
   if (card.link) buttons.push(card.link);
+  if (card.links) buttons.push(...card.links);
   return {
     embeds: [{ ...card.embed, ...(done ? { footer: { text: done.text }, color: 0x8f9bbd } : {}) }],
     components: buttons.length ? [{ type: 1, components: buttons }] : [],

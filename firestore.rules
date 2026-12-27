@@ -250,6 +250,38 @@ service cloud.firestore {
           && h.sets == d.sets && a.sets == d.sets;
     }
 
+    // A prediction save: exactly one pick changes. The champion until the event starts; a match while
+    // it has no result, and never one the player's own club is in.
+    function validPrediction(eventId, playerId) {
+      let d = request.resource.data;
+      let old = resource == null ? {} : resource.data;
+      let e = get(/databases/$(database)/documents/events/$(eventId)).data;
+      return d.keys().hasOnly(['playerId', 'uid', 'champion', 'picks', 'last', 'updatedAt'])
+          && d.playerId == playerId && d.uid == uid() && d.updatedAt == request.time
+          && e.published == true && e.status == 'upcoming' && e.get('predictions', true) == true
+          && d.last is string
+          && (d.last == 'champion'
+              ? (d.get('picks', {}) == old.get('picks', {}) && championPick(d.champion, e))
+              : (d.get('champion', null) == old.get('champion', null)
+                  && d.picks.diff(old.get('picks', {})).affectedKeys().hasOnly([d.last]) && d.picks.size() <= 150
+                  && matchPick(eventId, d.last, d.picks[d.last], playerId)));
+    }
+    function championPick(pick, e) {
+      let openAt = e.get('flow', {}).get('openAt', null);
+      return pick.keys().hasOnly(['teamId', 'at']) && pick.at == request.time
+          && pick.teamId is string && pick.teamId.size() > 0 && pick.teamId.size() <= 120
+          && (openAt != null ? request.time < openAt
+              : (e.get('date', null) == null || e.get('timeTbd', false) == true || request.time < e.date));
+    }
+    function matchPick(eventId, fixtureId, pick, playerId) {
+      let f = fixtureDoc(eventId, fixtureId);
+      let club = playerDoc(playerId).get('teamId', null);
+      return pick.keys().hasOnly(['teamId', 'at']) && pick.at == request.time
+          && pick.teamId in [f.homeTeamId, f.awayTeamId]
+          && club != f.homeTeamId && club != f.awayTeamId
+          && !exists(/databases/$(database)/documents/events/$(eventId)/results/$(fixtureId));
+    }
+
     // ---------- Events (exhibition nights, tournaments): admin-run ----------
     match /events/{eventId} {
       allow read: if resource.data.published == true || isAdmin();
@@ -365,6 +397,15 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedBy', 'updatedAt'])
           && request.resource.data.status == 'done';
         allow delete: if isAdmin() || (signedIn() && resource.data.uid == uid());
+      }
+
+      // ---------- Predictions (id = playerId, public/js/rules/predictions.js, 2026-12-28) ----------
+      // One doc per player: who they think wins each match (picks) and the event (champion). One pick
+      // changes per save, stamped with the server's time, so picks made late can be told apart.
+      match /predictions/{playerId} {
+        allow read: if eventPublished(eventId) || isAdmin();
+        allow create, update: if signedIn() && ownsPlayer(playerId) && validPrediction(eventId, playerId);
+        allow delete: if isAdmin();
       }
 
       // ---------- Check-in (id = playerId, public/js/rules/flow.js; once per event, 2026-10-26) ----------
@@ -992,6 +1033,12 @@ service cloud.firestore {
         && request.resource.data.status in ['approved', 'denied']
         && changedOnly(['status', 'updatedBy', 'updatedAt']);
       allow delete: if isPickupBot() || isAdmin();
+    }
+    // 🙋 Call staff (bot/src/staff-desk.js, 2026-12-28): what players told staff about a match.
+    // Private: only admins and the bot can read it; only the bot writes.
+    match /staffCalls/{callId} {
+      allow read: if isAdmin() || isPickupBot();
+      allow create, update, delete: if isPickupBot();
     }
     match /pickupBots/{botUid} {
       allow read, write: if false;

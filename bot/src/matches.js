@@ -24,13 +24,15 @@
 // site: SiteWatch (bundles(), teams, players, events). rest: the bot's FirestoreRest.
 import {
   threadDocId, formatOf, isApprovedTeam, readScore, profileOf, squadOf, isCaptain, openMatches,
-  reminderDue, voteDoc, agreedResult, toConfirm, tallyVotes, matchState, missedAgreement, isWalkover, orientSets, concededResult,
+  reminderDue, voteDoc, agreedResult, toConfirm, tallyVotes, matchState, missedAgreement, orientSets, concededResult,
   unknownNames, askRows, unplacedPlayers, answerRow, NOT_A_PLAYER, needsScreenshot, screenshotLike, statsNudgeDue, statsStillMissing, statsNudgeText,
   confirmLines, fixLine, parseStatLine, lineNumbers, canEditLine,
 } from './logic/matches.js';
 import { shotToRead, shotsFor, mergeReadings, READER_V, placeLines, knownPrints, learnPrints } from './logic/reading.js';
 import * as views from './match-views.js';
 import { forfeitSets } from './site-rules/results.js';
+import { REASONS, firstAnswer } from './logic/staff-calls.js';
+import { myMatch, currentEvents } from './logic/my-match.js';
 
 // A reading players can confirm: stats not submitted yet, and at least one line down as a player.
 const hasReading = (result) => result?.statsStatus === 'pending' && (result.statsDraft?.rows ?? []).some((r) => r.playerId && !r.notPlayer);
@@ -832,6 +834,15 @@ export class MatchThreads {
       if (c.error) return Promise.resolve({ ephemeral: c.error });
       return Promise.resolve({ modal: views.forfeitModal(c.m, c.team) });
     }
+    if (action === 'staff') {
+      const m = this.view(id);
+      return Promise.resolve(m ? views.staffMenu(m) : { ephemeral: 'This match isn’t on any more. Ask in the server and staff will help.' });
+    }
+    if (action === 'esc') { // "I still need staff": mt:esc:<reason>:<docId>
+      const [reason, ...tail] = rest;
+      const m = this.view(tail.join(':'));
+      return Promise.resolve(m && REASONS[reason] ? { modal: views.staffModal(m, reason) } : { ephemeral: 'This match isn’t on any more. Ask in the server and staff will help.' });
+    }
     if (action === 'confirm') {
       return this.run(async () => {
         const c = this.check(id, user);
@@ -858,6 +869,54 @@ export class MatchThreads {
       if (flipped && reply?.ephemeral) reply.ephemeral = `↔️ Your scores were the wrong way round for the winner you picked, so I turned them round: ${views.setsLine(sets)}.\n${reply.ephemeral}`;
       return reply;
     }).catch((err) => ({ ephemeral: `Something went wrong: ${err.message}` }));
+  }
+
+  // ---------- 🙋 Call staff (logic/staff-calls.js) ----------
+  // A reason was picked: the bot's own answer, or straight to the form when only a person can help.
+  helpPick(customId, reason, user) {
+    const m = this.view(String(customId).split(':').slice(2).join(':'));
+    if (!m || !REASONS[reason]) return { ephemeral: 'This match isn’t on any more. Ask in the server and staff will help.' };
+    const profile = profileOf(user.id, [...this.site.players.values()]);
+    const text = firstAnswer(reason, m, this.clock.now(), profile?.teamId ?? null);
+    return text ? views.staffAnswer(m, reason, text) : { modal: views.staffModal(m, reason) };
+  }
+
+  // The form came back (mths:<reason>:<docId>): one card for staff.
+  async callStaff(customId, user, note) {
+    const [, reason, ...rest] = String(customId).split(':');
+    const id = rest.join(':');
+    const m = this.view(id);
+    if (!m || !REASONS[reason]) return { ephemeral: 'This match isn’t on any more. Ask in the server and staff will help.' };
+    const profile = profileOf(user.id, [...this.site.players.values()]);
+    const team = profile ? this.site.teams.get(profile.teamId) : null;
+    const t = this.threads.get(id);
+    const name = (x) => x?.name ?? 'TBC';
+    const site = this.config.siteUrl;
+    if (!this.staffDesk) {
+      const roles = (this.config.staffRoleIds ?? this.config.adminRoleIds ?? []).slice(0, 3);
+      if (!t?.threadId || !roles.length) return { ephemeral: 'Couldn’t reach staff from here. Please ping them in this post.' };
+      await this.io.post({ content: `🙋 ${roles.map((r) => `<@&${r}>`).join(' ')} **${views.safeName(profile?.displayName ?? user.name)}** needs staff: ${REASONS[reason].short}.`, allowedMentions: { roles } }, t.threadId);
+      return { ephemeral: '✅ Staff have been pinged in this post.' };
+    }
+    const out = await this.staffDesk.call({
+      docId: id, eventId: m.b.event.id, fixtureId: m.f.id, reason, note, user,
+      title: `${name(m.home)} v ${name(m.away)}`, playerName: profile?.displayName ?? user.name, teamName: team?.name ?? null,
+      threadId: t?.threadId ?? null, threadUrl: t?.url ?? '',
+      resultUrl: site ? `${site}/admin/result/${encodeURIComponent(m.b.event.id)}/${encodeURIComponent(m.f.id)}` : '',
+    });
+    if (out.dupe) return { ephemeral: `Staff already know about this${out.takenBy ? `, and **${views.safeName(out.takenBy)}** is on it` : ''}. Hang tight.` };
+    return { ephemeral: `✅ Staff have been told${out.takenBy ? `, and **${views.safeName(out.takenBy)}** is already on this match` : ''}. They’ll answer in this post. No need to ping anyone.` };
+  }
+
+  // /mymatch: the asker's next match, privately (logic/my-match.js).
+  async myMatch(user) {
+    const now = this.clock.now();
+    const events = [...this.site.events.values()];
+    const entries = {};
+    for (const e of currentEvents(events, now).slice(0, 3)) {
+      entries[e.id] = (await this.rest.list(`events/${e.id}/entries`).catch(() => [])).map((d) => ({ teamId: d.id, ...d.data }));
+    }
+    return myMatch({ events, bundles: this.site.bundles(), teams: this.site.teams, players: this.site.players, threads: this.threads, entries, siteUrl: this.config.siteUrl }, user.id, now);
   }
 
   // "We forfeit" form came back: the player's team loses this match 2–0 (10–0 sets), no stats.

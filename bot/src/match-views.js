@@ -1,5 +1,6 @@
 // What the match thread messages look like (plain Discord JSON, like views.js).
 import { esc } from './views.js';
+import { REASONS } from './logic/staff-calls.js';
 import { setsText, NOT_A_PLAYER, STAT_KEYS, STAT_LABELS, lineNumbers } from './logic/matches.js';
 
 const BLUE = 0x1438d8;
@@ -90,6 +91,7 @@ export function matchCard(m, config, { ping = false } = {}) {
     if (m.votes.home.length || m.votes.away.length) buttons.push({ type: BUTTON, style: STYLE.success, label: 'Confirm their score', custom_id: `mt:confirm:${m.id}`, emoji: { name: '👑' } });
     buttons.push({ type: BUTTON, style: STYLE.danger, label: 'We forfeit', custom_id: `mt:ff:${m.id}`, emoji: { name: '🏳️' } });
   }
+  if (!m.removed) buttons.push({ type: BUTTON, style: STYLE.secondary, label: 'Call staff', custom_id: `mt:staff:${m.id}`, emoji: { name: '🙋' } });
   if (m.url) buttons.push({ type: BUTTON, style: STYLE.link, label: 'Match page', url: m.url, emoji: { name: '🌐' } });
   const users = ping ? [...m.homeSquad, ...m.awaySquad].map((p) => String(p.discordId ?? '')).filter(validId) : [];
   return {
@@ -163,6 +165,37 @@ export function forfeitModal(m, team) {
       label: 'Type FORFEIT to confirm',
       description: `${short(teamName(team), 40)} loses this match 2–0 (10–0 sets). No stats. Can't be undone by you.`.slice(0, 100),
       component: { type: 4, custom_id: 'confirm', style: 1, required: true, min_length: 1, max_length: 20, placeholder: 'FORFEIT' },
+    }],
+  };
+}
+
+// 🙋 Call staff: what's wrong? (private to whoever pressed it)
+export function staffMenu(m) {
+  return {
+    content: '🙋 **What’s wrong?** Pick one. The bot helps if it can, and staff are one tap away.',
+    components: [{ type: ROW, components: [{
+      type: SELECT, custom_id: `mt:help:${m.id}`, placeholder: 'What do you need help with?', min_values: 1, max_values: 1,
+      options: Object.entries(REASONS).map(([value, r]) => ({ label: r.label, value, emoji: { name: r.emoji } })),
+    }] }],
+  };
+}
+
+// The bot's own answer, with a way through to a person.
+export function staffAnswer(m, reason, text) {
+  return { content: text, components: [{ type: ROW, components: [{ type: BUTTON, style: STYLE.primary, label: 'I still need staff', custom_id: `mt:esc:${reason}:${m.id}`, emoji: { name: '🙋' } }] }] };
+}
+
+// The last step: tell staff what happened. Needed for player issues and "something else".
+export function staffModal(m, reason) {
+  const must = reason === 'p' || reason === 'o';
+  return {
+    title: `Call staff: ${REASONS[reason]?.short ?? 'Help'}`.slice(0, 45),
+    custom_id: `mths:${reason}:${m.id}`,
+    components: [{
+      type: 18,
+      label: 'What happened?',
+      description: must ? 'Only staff see this.' : 'Optional. Only staff see this.',
+      component: { type: 4, custom_id: 'note', style: 2, required: must, ...(must ? { min_length: 3 } : {}), max_length: 300, placeholder: reason === 'p' ? 'Who, and what did they do?' : 'A sentence is enough' },
     }],
   };
 }

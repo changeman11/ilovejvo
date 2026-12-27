@@ -30,6 +30,7 @@ import { Withdrawals } from './withdrawals.js';
 import { EventKeeper } from './event-keeper.js';
 import { Referee } from './referee.js';
 import { PickupPing } from './pickup-ping.js';
+import { AfterEvent } from './after-event.js';
 
 const log = {
   info: (...a) => console.log(new Date().toISOString(), ...a),
@@ -136,6 +137,7 @@ let withdrawals = null;
 let eventKeeper = null;
 let referee = null;
 let pickupPing = null;
+let afterEvent = null;
 
 client.once(Events.ClientReady, async () => {
   try {
@@ -234,7 +236,20 @@ client.once(Events.ClientReady, async () => {
     if (config.staffDesk && discord.deskIo && store.rest) {
       const site = new SiteReader({ projectId: config.firebase.projectId, emulator: config.firebase.emulator });
       staffDesk = new StaffDesk({ io: discord.deskIo, site, rest: store.rest, store, config, log });
+      // 🙋 Call staff on match cards goes to the desk; the desk answers in the match's post.
+      if (matches) {
+        matches.staffDesk = staffDesk;
+        staffDesk.tellMatch = async (threadId, text) => {
+          if (threadId) await discord.matchIo.post({ content: text, allowedMentions: { parse: [] } }, threadId).catch((err) => log.warn('[staff desk] match post:', err.message));
+        };
+      }
       staffDesk.start().catch((err) => log.error(`[staff desk] ${err.message}`));
+    }
+    // After an event: recap cards, best predictor and the community MVP vote.
+    if (config.afterEvent && matches && store.rest) {
+      const reader = new SiteReader({ projectId: config.firebase.projectId, emulator: config.firebase.emulator });
+      afterEvent = new AfterEvent({ io: discord.matchIo, roleIo: discord.roleIo, site: matchSite, reader, rest: store.rest, store, config, log });
+      afterEvent.start();
     }
     // Site admins from the Discord Staff role (needs STORE=firebase).
     if (store.rest && config.staffAdmins) {
@@ -299,9 +314,10 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
     // Match threads: "Report score" (answers with the form), "Confirm their score", and the form.
     if (matches && interaction.isButton() && interaction.customId.startsWith('mt:')) {
-      if (interaction.customId.startsWith('mt:vote:') || interaction.customId.startsWith('mt:fix:') || interaction.customId.startsWith('mt:ff:')) {
+      if (interaction.customId.startsWith('mt:vote:') || interaction.customId.startsWith('mt:fix:') || interaction.customId.startsWith('mt:ff:') || interaction.customId.startsWith('mt:staff:') || interaction.customId.startsWith('mt:esc:')) {
         const reply = await matches.button(interaction.customId, user);
         if (reply?.modal) return interaction.showModal({ toJSON: () => reply.modal });
+        if (reply?.components) return interaction.reply({ ...reply, flags: MessageFlags.Ephemeral });
         return interaction.reply({ content: reply?.ephemeral ?? 'Something went wrong.', flags: MessageFlags.Ephemeral });
       }
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -312,6 +328,22 @@ client.on(Events.InteractionCreate, async (interaction) => {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const reply = await matches.select(interaction.customId, interaction.values[0], user);
       return interaction.editReply(reply?.ephemeral ?? 'Saved.');
+    }
+    if (matches && interaction.isStringSelectMenu() && interaction.customId.startsWith('mt:help:')) {
+      const reply = matches.helpPick(interaction.customId, interaction.values[0], user);
+      if (reply.modal) return interaction.showModal({ toJSON: () => reply.modal });
+      return interaction.update({ content: reply.content ?? reply.ephemeral, components: reply.components ?? [] });
+    }
+    if (matches && interaction.isModalSubmit() && interaction.customId.startsWith('mths:')) {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const reply = await matches.callStaff(interaction.customId, user, interaction.fields.getTextInputValue('note'))
+        .catch((err) => { log.warn('[matches] call staff:', err.message); return { ephemeral: 'That didn’t reach staff. Please ping them in this post.' }; });
+      return interaction.editReply(reply.ephemeral);
+    }
+    if (interaction.isChatInputCommand() && interaction.commandName === 'mymatch') {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const text = matches ? await matches.myMatch(user).catch((err) => { log.warn('[mymatch]', err.message); return 'Something went wrong. Try again in a moment.'; }) : 'Match posts are switched off right now.';
+      return interaction.editReply({ content: text, allowedMentions: { parse: [] } });
     }
     if (matches && interaction.isModalSubmit() && interaction.customId.startsWith('mtf:')) {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });

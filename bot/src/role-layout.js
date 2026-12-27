@@ -62,7 +62,9 @@ export class RoleLayout {
     if (championId) awardIds.unshift(championId);
     // Event winner roles (stat-roles.js syncWinnerRoles) come next, before the stat awards.
     const winnerIds = Object.values(this.store.getMeta('winnerRoles') ?? {});
-    awardIds.splice(championId ? 1 : 0, 0, ...winnerIds);
+    // 🔮 Best Predictor (after-event.js) follows them.
+    const predictorId = this.store.getMeta('predictorRole') ?? null;
+    awardIds.splice(championId ? 1 : 0, 0, ...winnerIds, ...(predictorId ? [predictorId] : []));
     const { roles, botTop } = await this.io.positions();
     // Clubs keep their current order among themselves.
     const clubsSorted = clubIds.filter((id) => roles.has(id)).sort((a, b) => roles.get(b).position - roles.get(a).position);

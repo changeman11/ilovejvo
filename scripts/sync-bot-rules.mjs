@@ -17,7 +17,9 @@ export const SHARED_RULES = ['flow.js', 'votes.js', 'match.js', 'results.js', 'd
   // The event keeper (bot/src/event-keeper.js): locks fixtures, opens finals.
   'autofix.js', 'schedule.js',
   // The referee (bot/src/referee.js): fraud checks and publishing stats.
-  'stat-checks.js', 'stats-draft.js'];
+  'stat-checks.js', 'stats-draft.js',
+  // After the event (bot/src/after-event.js): predictions, recap cards, the MVP vote.
+  'predictions.js', 'recap.js', 'stats.js'];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const fromDir = join(root, 'public', 'js', 'rules');
