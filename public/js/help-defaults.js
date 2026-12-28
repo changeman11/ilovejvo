@@ -60,7 +60,8 @@ Press **🙋 Call staff** on the match card in #matches and pick what's wrong. T
 ## How do predictions work?
 Press **🔮 Pick the champion** on an event's page. Anyone with a profile can play.
 - **Champion:** 5 points. Pick before the event starts.
-- **Matches:** 1 point each, 2 in the finals. Each one closes when that match opens. You can change a pick until then.
+- **Matches:** 1 point each, 2 in the finals. Each one closes when that match opens.
+- **Picked too early?** Nothing is locked in. Tap another club to change your pick, or **Take it back** to clear it. The champion pick can change until the event starts, a match pick until that match opens.
 - You can't pick your own club's matches, and forfeits don't count.
 - The best predictor gets the **🔮 Best Predictor** role on Discord until the next event. It's just for fun: no money.
 

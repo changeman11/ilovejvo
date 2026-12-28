@@ -261,25 +261,29 @@ service cloud.firestore {
           && e.published == true && e.status == 'upcoming' && e.get('predictions', true) == true
           && d.last is string
           && (d.last == 'champion'
-              ? (d.get('picks', {}) == old.get('picks', {}) && championPick(d.champion, e))
+              ? (d.get('picks', {}) == old.get('picks', {}) && championStillOpen(e)
+                 && (!('champion' in d) || goodPick(d.champion)))
               : (d.get('champion', null) == old.get('champion', null)
                   && d.picks.diff(old.get('picks', {})).affectedKeys().hasOnly([d.last]) && d.picks.size() <= 150
-                  && matchPick(eventId, d.last, d.picks[d.last], playerId)));
+                  && !exists(/databases/$(database)/documents/events/$(eventId)/results/$(d.last))
+                  && (!(d.last in d.picks) || matchPick(eventId, d.last, d.picks[d.last], playerId))));
     }
-    function championPick(pick, e) {
+    // Picks can be changed or taken back (the field removed) while they're open.
+    function championStillOpen(e) {
       let openAt = e.get('flow', {}).get('openAt', null);
+      return openAt != null ? request.time < openAt
+          : (e.get('date', null) == null || e.get('timeTbd', false) == true || request.time < e.date);
+    }
+    function goodPick(pick) {
       return pick.keys().hasOnly(['teamId', 'at']) && pick.at == request.time
-          && pick.teamId is string && pick.teamId.size() > 0 && pick.teamId.size() <= 120
-          && (openAt != null ? request.time < openAt
-              : (e.get('date', null) == null || e.get('timeTbd', false) == true || request.time < e.date));
+          && pick.teamId is string && pick.teamId.size() > 0 && pick.teamId.size() <= 120;
     }
     function matchPick(eventId, fixtureId, pick, playerId) {
       let f = fixtureDoc(eventId, fixtureId);
       let club = playerDoc(playerId).get('teamId', null);
       return pick.keys().hasOnly(['teamId', 'at']) && pick.at == request.time
           && pick.teamId in [f.homeTeamId, f.awayTeamId]
-          && club != f.homeTeamId && club != f.awayTeamId
-          && !exists(/databases/$(database)/documents/events/$(eventId)/results/$(fixtureId));
+          && club != f.homeTeamId && club != f.awayTeamId;
     }
 
     // ---------- Events (exhibition nights, tournaments): admin-run ----------

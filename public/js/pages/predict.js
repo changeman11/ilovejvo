@@ -32,6 +32,9 @@ const teamBtn = (team, id, act, chosen) => `
     ${teamDot(team)}<span>${esc(team?.name ?? 'TBC')}</span>${chosen ? '<b aria-hidden="true">✓</b>' : ''}
   </button>`;
 
+// Taking a pick back (an empty team clears it).
+const clearBtn = (act) => `<button class="link-btn" type="button" data-pick="${esc(act)}" data-team="">Take it back</button>`;
+
 // How everyone picked, as one bar.
 function splitBar(b, f, docs) {
   const s = pickSplit(docs, f);
@@ -58,7 +61,7 @@ function pickRow(b, f, docs, now) {
   return `
     <div class="pick-row" data-fixture="${esc(f.id)}">
       <a class="pick-label small muted" href="${urls.match(b.event.id, f.id)}" data-link>${esc(f.label ?? 'Match')}${matchPoints(f) > 1 ? ` · ${matchPoints(f)} points` : ''}</a>
-      ${buttons ? `<div class="pick-pair">${teamBtn(team(f.homeTeamId), f.homeTeamId, f.id, mine?.teamId === f.homeTeamId)}<i>v</i>${teamBtn(team(f.awayTeamId), f.awayTeamId, f.id, mine?.teamId === f.awayTeamId)}</div>`
+      ${buttons ? `<div class="pick-pair">${teamBtn(team(f.homeTeamId), f.homeTeamId, f.id, mine?.teamId === f.homeTeamId)}<i>v</i>${teamBtn(team(f.awayTeamId), f.awayTeamId, f.id, mine?.teamId === f.awayTeamId)}</div>${mine ? `<p class="pick-change small">✏️ Tap the other team to change it, until the match opens. ${clearBtn(f.id)}</p>` : ''}`
         : `<p class="pick-done">${teamLink(team(f.homeTeamId))} <i>v</i> ${teamLink(team(f.awayTeamId))}
             ${mine ? `<span class="pick-out">${out[0]} You picked <b>${esc(team(mine.teamId)?.name ?? 'TBC')}</b> · ${out[1]}</span>` : own ? '<span class="pick-out muted">Your own match: no picking</span>' : ''}</p>`}
       ${mine || !open ? splitBar(b, f, docs) : ''}
@@ -117,6 +120,8 @@ function championPanel(b, docs, now) {
     <section class="panel picks" data-picks>
       <div class="section-head"><h2>🏆 Champion</h2><span class="muted small">${POINTS.champion} points · ${open ? (start ? `closes ${esc(fmtDay(start))} ${esc(fmtTime(start))}` : 'closes at the start') : 'closed'}</span></div>
       ${picking ? (b.teams.length ? `<div class="pick-grid">${b.teams.map((t) => teamBtn(t, t.id, 'champion', t.id === mine)).join('')}</div>` : '<p class="muted">Teams show here as clubs sign up.</p>') : ''}
+      ${picking && mine ? `<p class="pick-change small">✏️ You picked <b>${esc(b.teamsById[mine]?.name ?? 'a club that has left')}</b>. Not locked in: tap another club to change it, until the event starts. ${clearBtn('champion')}</p>`
+        : picking && b.teams.length ? `<p class="pick-change small">You can change your pick until the event starts.</p>` : ''}
       ${open && !ctx.me ? joinIn() : ''}
       ${!open && mine ? `<p>You picked ${teamLink(b.teamsById[mine])}.</p>` : ''}
       ${tally}
@@ -154,7 +159,7 @@ const page = {
             ${row && scored ? `<p class="pick-score"><b class="num">${row.points}</b> point${row.points === 1 ? '' : 's'}${` · ${row.rank}${['th', 'st', 'nd', 'rd'][row.rank % 100 > 10 && row.rank % 100 < 14 ? 0 : row.rank % 10] ?? 'th'} of ${rows.length}`}</p>` : ''}
           </section>
           ${championPanel(b, docs, now)}
-          ${canPick.length ? `<section><div class="section-head"><h2>Pick now</h2><span class="muted small">Each closes when the match opens</span></div>${!ctx.me ? `<div class="panel">${joinIn()}</div>` : list(canPick)}</section>`
+          ${canPick.length ? `<section><div class="section-head"><h2>Pick now</h2><span class="muted small">Change them until each match opens</span></div>${!ctx.me ? `<div class="panel">${joinIn()}</div>` : list(canPick)}</section>`
             : !saved.length && e.status === 'upcoming' ? notice('Match picks open soon', ' Once the fixtures lock, about 5 minutes before the start. Finals open as teams go through.') : ''}
           ${locked.length ? `<section><div class="section-head"><h2>Your picks</h2></div>${list(locked)}</section>` : ''}
           ${rows.length && scored ? `<section>

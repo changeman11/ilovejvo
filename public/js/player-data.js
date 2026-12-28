@@ -2,7 +2,7 @@
 // these just shape the saves the rules expect. Each one also writes an audit entry.
 
 import { commit, newId, serverTimestamp, ts } from './writes.js';
-import { doc, collection, setDoc, deleteDoc, getDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
+import { doc, collection, setDoc, deleteDoc, getDoc, updateDoc, deleteField } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 import { db } from './firebase.js';
 import { invalidate, loadAllBundles } from './data.js';
 import { eventBlockingMoves } from './rules/events.js';
@@ -351,7 +351,7 @@ export async function pickupWithdraw(discordId) {
 // A prediction (rules/predictions.js). what: 'champion' or a fixture id. One pick per save: the rules
 // check that pick's own deadline.
 export async function savePick({ uid, eventId, playerId, what, teamId }) {
-  const pick = { teamId, at: serverTimestamp() };
+  const pick = teamId ? { teamId, at: serverTimestamp() } : deleteField(); // no team = take the pick back
   await setDoc(doc(db, `events/${eventId}/predictions/${playerId}`), {
     playerId, uid, last: what, updatedAt: serverTimestamp(),
     ...(what === 'champion' ? { champion: pick } : { picks: { [what]: pick } }),

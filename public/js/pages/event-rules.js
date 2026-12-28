@@ -73,7 +73,7 @@ export function eventRulesSections(e, { teams = 0 } = {}) {
   if (predictionsOn(e)) {
     sections.push(['Predictions', [
       `Anyone with a profile can guess who wins: ${POINTS.match} point a match, ${POINTS.knockout} in the knockout, ${POINTS.champion} for the champion. Just for fun.`,
-      'Pick the champion before the event starts, and each match before it opens. You can’t pick your own club’s matches, and forfeits don’t count.',
+      'Pick the champion before the event starts, and each match before it opens. You can change or take back a pick until then. You can’t pick your own club’s matches, and forfeits don’t count.',
     ]]);
   }
   if (e.showTable || groups > 1) {

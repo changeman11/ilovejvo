@@ -20,6 +20,8 @@ Newest first. Each work session adds an entry: what changed, deployed or not, wh
 
 ## Log
 
+- **2026-12-28 (Claude):** Predictions: a player thought their champion pick was locked in. It never was, but the page didn't say so; now it does, and there's a "Take it back" link (rules allow clearing a pick while it's open). FAQ + event rules updated. Checked on the emulator in a real browser. Rules + site deployed (sw v126), no bot change.
+
 - **2026-12-28 (Claude):** Night extras, picked by the owner from a list: /mymatch, 🙋 Call staff, predictions, recap cards, community MVP vote, head to head (details in CLAUDE.md "Night extras"). Stand-in button, availability, scrim finder and pickup seasons were NOT picked. New rules checked on the emulator (19 checks), pages looked at in a headless browser on a copy of public data. FAQ, roles, event rules text and admin guide updated. Site (sw v125) + rules deployed, bot uploaded. Also fixed: every bot start made an empty #match-threads and deleted it again. Not tried on real Discord yet: the Call staff buttons, /mymatch, the after-event post and poll (first real run: 9 Jan 2027).
 
 - **2026-12-27 (Claude):** A real 10–0, 10–0 win still gets its screenshot read (only recorded forfeits skip it). Site sw v124, bot uploaded.
